@@ -1,36 +1,36 @@
 {
   "level_id": "w1_c1_l001",
-  "content_version": 1.0,
-  "world_id": 1.0,
-  "chapter_id": 1.0,
-  "grid_width": 5.0,
-  "grid_height": 5.0,
+  "content_version": 1,
+  "world_id": 1,
+  "chapter_id": 1,
+  "grid_width": 5,
+  "grid_height": 5,
   "start_cell": [
-    0.0,
-    2.0
+    0,
+    2
   ],
   "goal_cell": [
-    4.0,
-    2.0
+    4,
+    2
   ],
   "blocked_cells": [],
   "points_of_interest": [],
   "tile_pool": {
-    "straight": 3.0,
-    "corner": 0.0
+    "straight": 3,
+    "corner": 0
   },
-  "move_slack": 4.0,
+  "move_slack": 4,
   "move_limit": 7,
   "minimum_solution_moves": 3,
   "star_thresholds": [
     5,
     6
   ],
-  "difficulty_score": 1.0,
+  "difficulty_score": 1,
   "rhythm": "Öğretim",
   "template_id": "direct_01",
   "tutorial_key": "TUT_DRAG",
-  "assist_after_fail_count": 3.0,
+  "assist_after_fail_count": 3,
   "solution": [
     {
       "cell": [

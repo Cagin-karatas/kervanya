@@ -53,6 +53,8 @@ func _ready() -> void:
 			canvas.tutorial_mode = "rotate"
 		"TUT_JUNCTION":
 			canvas.tutorial_mode = "junction"
+		"TUT_BRIDGE":
+			canvas.tutorial_mode = "bridge"
 	canvas.board_changed.connect(_on_board_changed)
 	canvas.rejected.connect(_on_rejected)
 	canvas.picked.connect(AudioManager.play_sfx.bind("tile_pick", 0.05))
@@ -129,6 +131,8 @@ func _on_board_changed() -> void:
 	_refresh()
 	if _ending:
 		return
+	# Geçerli bir hamleden sonra uyarı metni kalkar, bölüm metni geri gelir.
+	_set_info_default()
 	if model.is_complete():
 		_finish(true)
 	elif model.is_failed():
@@ -175,6 +179,10 @@ func _on_rejected(reason: String) -> void:
 		AudioManager.play_sfx("hint")
 	if reason == "no_moves":
 		info_label.text = tr("NO_MOVES")
+	elif reason == "river_needs_bridge":
+		info_label.text = tr("RIVER_NEEDS_BRIDGE")
+	elif reason == "bridge_land":
+		info_label.text = tr("BRIDGE_ON_RIVER")
 	elif reason == "tap_tray":
 		info_label.text = tr("TAP_TRAY")
 		return

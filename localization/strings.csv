@@ -62,3 +62,6 @@ LANG_TR,Türkçe,Türkçe
 LANG_EN,English,English
 ON,On,Açık
 OFF,Off,Kapalı
+TUT_BRIDGE,"Roads can't cross water. Drop a bridge onto the river.","Yol suyun üstünden geçmez. Köprüyü nehre bırak."
+RIVER_NEEDS_BRIDGE,Only a bridge fits on the river,Nehre yalnız köprü konur
+BRIDGE_ON_RIVER,Bridges go on the river,Köprü yalnız nehre konur

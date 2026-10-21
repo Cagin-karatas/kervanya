@@ -1,0 +1,260 @@
+{
+  "comment": "Dünya 1 / Fasıl 2 (Nehir Boyu), bölüm 21-30. Plan Ek B ritmi; köprü 21. bölümde öğretilir. tools/make_levels.gd ile üretilir.",
+  "start_number": 21,
+  "grid": [
+    7,
+    7
+  ],
+  "seed_base": 2100,
+  "levels": [
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "river": true,
+      "river_meander": 0.0,
+      "spare_bridge": 0,
+      "bridges": [
+        1,
+        1
+      ],
+      "rhythm": "Öğretim: köprü",
+      "template_id": "bridge_01",
+      "blocked": 0.04,
+      "pois": 0,
+      "slack": 5,
+      "min_moves": [
+        5,
+        7
+      ],
+      "difficulty": [
+        1,
+        4
+      ],
+      "tutorial_key": "TUT_BRIDGE"
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "river": true,
+      "river_meander": 0.3,
+      "spare_bridge": 0,
+      "bridges": [
+        1,
+        1
+      ],
+      "rhythm": "Pekiştirme",
+      "template_id": "bridge_02",
+      "blocked": 0.08,
+      "pois": 0,
+      "slack": 5,
+      "min_moves": [
+        6,
+        9
+      ],
+      "difficulty": [
+        2,
+        4
+      ]
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "river": true,
+      "river_meander": 0.3,
+      "spare_bridge": 0,
+      "bridges": [
+        1,
+        2
+      ],
+      "rhythm": "Pekiştirme",
+      "template_id": "bridge_03",
+      "blocked": 0.12,
+      "pois": 1,
+      "slack": 4,
+      "min_moves": [
+        6,
+        10
+      ],
+      "difficulty": [
+        3,
+        5
+      ]
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "river": true,
+      "river_meander": 0.3,
+      "spare_bridge": 0,
+      "bridges": [
+        1,
+        9
+      ],
+      "rhythm": "Seçim",
+      "template_id": "choice_01",
+      "blocked": 0.1,
+      "pois": 0,
+      "slack": 4,
+      "min_moves": [
+        6,
+        10
+      ],
+      "difficulty": [
+        3,
+        5
+      ],
+      "need_alternative": true
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 0,
+      "river": true,
+      "river_meander": 0.3,
+      "spare_bridge": 0,
+      "bridges": [
+        1,
+        9
+      ],
+      "rhythm": "Mini sınav",
+      "template_id": "quiz_01",
+      "blocked": 0.16,
+      "pois": 1,
+      "slack": 3,
+      "min_moves": [
+        8,
+        12
+      ],
+      "difficulty": [
+        4,
+        6
+      ]
+    },
+    {
+      "spare_straight": 2,
+      "spare_corner": 2,
+      "river": true,
+      "river_meander": 0.0,
+      "spare_bridge": 0,
+      "bridges": [
+        1,
+        1
+      ],
+      "rhythm": "Rahatlama",
+      "template_id": "relax_02",
+      "blocked": 0.04,
+      "pois": 0,
+      "slack": 6,
+      "min_moves": [
+        5,
+        8
+      ],
+      "difficulty": [
+        1,
+        3
+      ]
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "river": true,
+      "river_meander": 0.3,
+      "spare_bridge": 0,
+      "bridges": [
+        1,
+        9
+      ],
+      "rhythm": "Birleştirme",
+      "template_id": "combo_01",
+      "blocked": 0.1,
+      "pois": 1,
+      "slack": 4,
+      "min_moves": [
+        7,
+        12
+      ],
+      "difficulty": [
+        3,
+        6
+      ],
+      "junction": true,
+      "need_junction": true
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "river": true,
+      "river_meander": 0.3,
+      "spare_bridge": 0,
+      "bridges": [
+        1,
+        9
+      ],
+      "rhythm": "Birleştirme: iki hedef",
+      "template_id": "combo_02",
+      "blocked": 0.12,
+      "pois": 2,
+      "slack": 4,
+      "min_moves": [
+        8,
+        13
+      ],
+      "difficulty": [
+        4,
+        6
+      ],
+      "junction": true
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "river": true,
+      "river_meander": 0.5,
+      "spare_bridge": 0,
+      "bridges": [
+        2,
+        9
+      ],
+      "rhythm": "Birleştirme",
+      "template_id": "combo_03",
+      "blocked": 0.16,
+      "pois": 1,
+      "slack": 3,
+      "min_moves": [
+        8,
+        13
+      ],
+      "difficulty": [
+        4,
+        6
+      ]
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "river": true,
+      "river_meander": 0.3,
+      "spare_bridge": 0,
+      "bridges": [
+        1,
+        9
+      ],
+      "rhythm": "Orta final",
+      "template_id": "midfinal_01",
+      "blocked": 0.16,
+      "pois": 2,
+      "slack": 3,
+      "min_moves": [
+        9,
+        14
+      ],
+      "difficulty": [
+        5,
+        7
+      ],
+      "junction": true,
+      "need_junction": true,
+      "need_alternative": true,
+      "tries": 1500
+    }
+  ]
+}

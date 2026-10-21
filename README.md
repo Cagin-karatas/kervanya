@@ -22,6 +22,9 @@ Godot 4.7 ile dikey mobil yol bulmacası (iOS, Android, web).
 - **Geri al** son işlemi ve hamlesini iade eder. Hamle biterse bölüm kaybedilir.
 - Yeşil köy → kırmızı bayrak. Mavi pazar varsa o da rotada olmalı.
 - **Kavşak** (12. bölümde öğretilir) yolu ikiye ayırır: pazarı ve hedefi aynı anda bağlamak için. Köy ve pazarlar da her yöne açıktır, yol onlardan da dallanabilir.
+- **Nehir ve köprü** (21. bölümde öğretilir, Fasıl 2 "Nehir Boyu"): mavi nehir kareleri yalnız **köprü** kabul eder,
+  köprü de yalnız nehre konur. Köprü düz parça gibi iki karşı kenarı bağlar. Yanlış bırakma hamle harcamaz,
+  kırmızı çarpı ve "Nehre yalnız köprü konur" uyarısı çıkar.
 - Aynı bölümde 3 başarısızlıktan sonra soluk mavi çözüm yolu (gizli yardım) görünür.
 
 ## Kasaba (plan §4.3)
@@ -78,7 +81,7 @@ tools/             bake_levels.gd (solver ile hamle dengesi), screenshot_tour.gd
 godot --headless --path . --import          # ilk seferde
 godot --headless --path . -s tests/run_tests.gd
 ```
-11 test grubu / 259 kontrol: parça döndürme, bölüm şeması, çözülebilirlik, solver = oyun rotası,
+23 test grubu / 1.000+ kontrol; ilk gruplar: parça döndürme, bölüm şeması, çözülebilirlik, solver = oyun rotası,
 reklamsız 3 yıldız, hamle ve geri alma kuralları, geçersiz bırakmalar, 1.500 adımlık rastgele fuzz
 (parça kaybı/çoğalması yok), determinizm, hamle bitişi, kayıt + bozuk kayıttan kurtarma.
 
@@ -90,14 +93,16 @@ Oyunu gerçek dokunma olaylarıyla oynar ve ekran görüntüsü alır (sanal ekr
 godot --path . --resolution 540x960 -s tools/playtest.gd -- /tmp/kervanya-shots full     # 10 bölüm + kenar durumları
 godot --path . --resolution 540x960 -s tools/playtest.gd -- /tmp/kervanya-shots persist  # kayıt korunuyor mu
 godot --path . --resolution 540x1200 -s tools/playtest.gd -- /tmp/kervanya-shots layout  # ekran oranı
+# diğer kipler: editor, tutorial, town, junction, audio, bridge (köprü kuralları + tüm nehirli bölümler)
 ```
 
 ## Yeni bölüm ekleme: Bölüm editörü
 
 1. Godot'da `scenes/level_editor.tscn` sahnesini aç ve **F6** (bu sahneyi çalıştır). Ya da oyunda:
    menü → başlığa 5 dokunuş → Test raporu → **Bölüm editörü**.
-2. Araç seç (Boş / Kapalı / Başlangıç / Hedef / Pazar) ve tahtaya dokun ya da sürükle.
-   Genişlik, yükseklik, düz/köşe parça sayısı, hamle payı ve zorluğu alttan ayarla.
+2. Araç seç (Boş / Kapalı / Nehir / Köy / Hedef / Pazar) ve tahtaya dokun ya da sürükle.
+   Genişlik, yükseklik, düz/köşe/kavşak/köprü parça sayısı, hamle payı ve zorluğu alttan ayarla.
+   Köprü sayısı 0'dan büyükken **Rastgele** tahtayı kesen bir nehir de üretir.
 3. **Çöz**: çözücü rotayı bulur, en kısa rotayı ve hamle limitini yazar; çözüm yoksa nedenini söyler.
    **Rastgele**: seed'den çözülebilir bölüm üretir (aynı seed hep aynı bölüm). **Dene**: bölümü oynat.
 4. **Kaydet**: bölüm numarasını seç (en fazla son bölüm + 1). Godot içinden çalışırken
@@ -105,6 +110,9 @@ godot --path . --resolution 540x1200 -s tools/playtest.gd -- /tmp/kervanya-shots
 5. `godot --headless --path . -s tests/run_tests.gd` ile testleri çalıştır, sonra commit + push.
 
 Toplu yeniden pişirme ve tekrar kuralı denetimi: `godot --headless --path . -s tools/bake_levels.gd`
+
+Toplu üretim (içerik fabrikası): `godot --headless --path . -s tools/make_levels.gd -- levels/specs/w1_c2_21-30.json`
+(spesifikasyonda `river`, `river_meander`, `bridges` [en az, en çok], `spare_bridge` alanları nehirli bölümler içindir).
 
 ## Telefonda oynama: web sürümü
 

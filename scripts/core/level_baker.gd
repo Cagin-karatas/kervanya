@@ -49,43 +49,67 @@ static func practical_moves(level: LevelData, placements: Array) -> int:
 
 
 ## Aynı seed ve ayarlar her cihazda aynı bölümü üretir.
-## opts: blocked (0-0.4 kapalı kare oranı), pois (pazar sayısı), spare_straight, spare_corner, move_slack
+## opts: blocked (0-0.4 kapalı kare oranı), pois (pazar sayısı), spare_straight, spare_corner, move_slack,
+##       junction (kavşak kullanılabilir), spare_junction,
+##       river (tahtayı kesen nehir), river_meander (0-1 kıvrım olasılığı), spare_bridge
 static func generate(seed: int, w: int, h: int, opts: Dictionary = {}) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var density := clampf(float(opts.get("blocked", 0.15)), 0.0, 0.4)
 	var n_pois := int(opts.get("pois", 0))
+	var use_river: bool = opts.get("river", false)
 	for attempt in range(60):
+		var river := {}
+		var horizontal := false
+		if use_river:
+			horizontal = rng.randf() < 0.5
+			for c in river_path(rng, w, h, horizontal, float(opts.get("river_meander", 0.3))):
+				river[c] = true
 		var start := _edge_cell(rng, w, h)
 		var goal := _edge_cell(rng, w, h)
+		if river.has(start) or river.has(goal):
+			continue
 		if absi(start.x - goal.x) + absi(start.y - goal.y) < (w + h) / 2:
+			continue
+		# Nehirli bölümde köy ve hedef nehrin karşı yakalarında olmalı.
+		if use_river and river_side(river, start, horizontal) == river_side(river, goal, horizontal):
 			continue
 		var taken := {start: true, goal: true}
 		var pois := []
 		for i in range(n_pois):
-			var c := Vector2i(rng.randi_range(1, w - 2), rng.randi_range(1, h - 2))
-			if not taken.has(c):
-				taken[c] = true
-				pois.append([c.x, c.y])
+			# Nehirli tahtada pazar suya veya başka hedefe denk gelirse yeniden çekilir
+			# (nehirsiz üretimin sırası eski bölümlerle aynı kalsın diye yalnız nehirde).
+			for k in range(8 if use_river else 1):
+				var c := Vector2i(rng.randi_range(1, w - 2), rng.randi_range(1, h - 2))
+				if not taken.has(c) and not river.has(c):
+					taken[c] = true
+					pois.append([c.x, c.y])
+					break
 		var blocked := []
 		for y in range(h):
 			for x in range(w):
 				var c := Vector2i(x, y)
-				if not taken.has(c) and rng.randf() < density:
+				if not taken.has(c) and not river.has(c) and rng.randf() < density:
 					blocked.append([x, y])
+		var river_list := []
+		for c in river:
+			river_list.append([c.x, c.y])
 		var d := {
 			"level_id": "gen_%d" % seed, "content_version": 1, "world_id": 1, "chapter_id": 1,
 			"grid_width": w, "grid_height": h, "start_cell": [start.x, start.y], "goal_cell": [goal.x, goal.y],
 			"blocked_cells": blocked, "points_of_interest": pois,
-			"tile_pool": {"straight": w * h, "corner": w * h, "junction": (w * h if opts.get("junction", false) else 0)},
+			"tile_pool": {"straight": w * h, "corner": w * h, "junction": (w * h if opts.get("junction", false) else 0),
+					"bridge": (w * h if use_river else 0)},
 			"move_slack": int(opts.get("move_slack", 4)), "difficulty_score": 3,
 			"rhythm": "", "template_id": "gen", "tutorial_key": "", "assist_after_fail_count": 3,
 			"seed": seed,
 		}
+		if use_river:
+			d["river_cells"] = river_list
 		var first := bake(d)
 		if not first["ok"]:
 			continue
-		var counts := {"straight": 0, "corner": 0, "junction": 0}
+		var counts := {"straight": 0, "corner": 0, "junction": 0, "bridge": 0}
 		for p in first["data"]["solution"]:
 			counts[p["type"]] += 1
 		d["tile_pool"] = {
@@ -94,10 +118,62 @@ static func generate(seed: int, w: int, h: int, opts: Dictionary = {}) -> Dictio
 		}
 		if counts["junction"] > 0:
 			d["tile_pool"]["junction"] = counts["junction"] + int(opts.get("spare_junction", 0))
+		if counts["bridge"] > 0:
+			d["tile_pool"]["bridge"] = counts["bridge"] + int(opts.get("spare_bridge", 0))
 		var final := bake(d)
 		if final["ok"]:
 			return final
 	return {"ok": false, "data": {}, "errors": PackedStringArray(["Bu ayarlarla çözülebilir bölüm üretilemedi"])}
+
+
+## Tahtayı bir kenardan karşı kenara kesen, kıvrılabilen nehir.
+## horizontal=false: yukarıdan aşağı akar (her satırda en az bir kare); true: soldan sağa.
+static func river_path(rng: RandomNumberGenerator, w: int, h: int, horizontal: bool, meander: float) -> Array[Vector2i]:
+	var along := w if horizontal else h
+	var across := h if horizontal else w
+	var out: Array[Vector2i] = []
+	var pos := rng.randi_range(maxi(1, across / 2 - 1), mini(across - 2, across / 2 + 1))
+	for i in range(along):
+		out.append(Vector2i(i, pos) if horizontal else Vector2i(pos, i))
+		if i < along - 1 and rng.randf() < meander:
+			var np := clampi(pos + (1 if rng.randf() < 0.5 else -1), 1, across - 2)
+			if np != pos:
+				# Kıvrım: aynı sırada yan kareye geçer, nehir kesintisiz kalır.
+				pos = np
+				out.append(Vector2i(i, pos) if horizontal else Vector2i(pos, i))
+	return out
+
+
+## Hücre nehrin hangi yakasında: -1 (sol/üst), 1 (sağ/alt), 0 (nehirde).
+static func river_side(river: Dictionary, c: Vector2i, horizontal: bool) -> int:
+	if river.has(c):
+		return 0
+	var i := c.x if horizontal else c.y
+	var p := c.y if horizontal else c.x
+	var lo := 1000
+	for r in river:
+		if (r.x if horizontal else r.y) == i:
+			lo = mini(lo, r.y if horizontal else r.x)
+	return -1 if p < lo else 1
+
+
+## JSON okunurken tüm sayılar float olur; dosyaya yazmadan önce tam sayıları int'e çevirir
+## (bölüm dosyaları "6.0" yerine "6" içersin, diff'ler gürültüsüz kalsın).
+static func clean_numbers(v):
+	match typeof(v):
+		TYPE_FLOAT:
+			return int(v) if is_equal_approx(v, roundf(v)) else v
+		TYPE_ARRAY:
+			var a := []
+			for x in v:
+				a.append(clean_numbers(x))
+			return a
+		TYPE_DICTIONARY:
+			var d := {}
+			for k in v:
+				d[k] = clean_numbers(v[k])
+			return d
+	return v
 
 
 static func _edge_cell(rng: RandomNumberGenerator, w: int, h: int) -> Vector2i:
@@ -138,7 +214,9 @@ static func board_key(l: LevelData) -> String:
 	b.sort()
 	var p := l.points_of_interest.duplicate()
 	p.sort()
-	return "%dx%d|%s|%s|%s|%s|%s" % [l.grid_width, l.grid_height, l.start_cell, l.goal_cell, b, p, l.tile_pool]
+	var r := l.river_cells.duplicate()
+	r.sort()
+	return "%dx%d|%s|%s|%s|%s|%s|%s" % [l.grid_width, l.grid_height, l.start_cell, l.goal_cell, b, p, r, l.tile_pool]
 
 
 ## Plan §7 zorluk bileşenleri (her biri 0-2): rota, hamle, tahta, hedef, mekanik (parça havuzu darlığı).
@@ -147,7 +225,8 @@ static func difficulty_components(d: Dictionary) -> Dictionary:
 	var h := int(d.get("grid_height", 5))
 	var min_moves := int(d.get("minimum_solution_moves", 0))
 	var slack := int(d.get("move_slack", 4))
-	var density := float(d.get("blocked_cells", []).size()) / float(w * h)
+	# Nehir kareleri yalnız köprüye açık olduğundan tahtayı yarım kapalı kare kadar daraltır.
+	var density: float = (float(d.get("blocked_cells", []).size()) + 0.5 * float(d.get("river_cells", []).size())) / float(w * h)
 	var pois: int = d.get("points_of_interest", []).size()
 	var pool := 0
 	for k in d.get("tile_pool", {}):

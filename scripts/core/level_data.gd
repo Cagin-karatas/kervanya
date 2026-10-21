@@ -16,6 +16,7 @@ var start_cell := Vector2i.ZERO
 var goal_cell := Vector2i.ZERO
 var blocked_cells: Array[Vector2i] = []
 var points_of_interest: Array[Vector2i] = []
+var river_cells: Array[Vector2i] = []  # yalnız köprü konabilen nehir kareleri
 var tile_pool: Dictionary = {}  # TileDefs.Type -> int
 var move_limit: int = 0
 var minimum_solution_moves: int = 0
@@ -54,6 +55,8 @@ static func from_dict(d: Dictionary) -> LevelData:
 		l.blocked_cells.append(_vec(c))
 	for c in d.get("points_of_interest", []):
 		l.points_of_interest.append(_vec(c))
+	for c in d.get("river_cells", []):
+		l.river_cells.append(_vec(c))
 	var pool: Dictionary = d.get("tile_pool", {})
 	for key in pool:
 		var t := TileDefs.type_from_name(str(key))
@@ -94,6 +97,10 @@ func is_hub(c: Vector2i) -> bool:
 	return c == start_cell or c == goal_cell or points_of_interest.has(c)
 
 
+func is_river(c: Vector2i) -> bool:
+	return river_cells.has(c)
+
+
 func stars_for(moves_used: int) -> int:
 	if star_thresholds.size() >= 2:
 		if moves_used <= star_thresholds[0]:
@@ -130,6 +137,17 @@ func validate() -> PackedStringArray:
 			e.append("ilgi noktası ızgara dışında: %s" % c)
 		if c == start_cell or c == goal_cell:
 			e.append("ilgi noktası başlangıç/hedefle çakışıyor: %s" % c)
+	var rseen := {}
+	for c in river_cells:
+		if not in_bounds(c):
+			e.append("nehir karesi ızgara dışında: %s" % c)
+		if is_hub(c):
+			e.append("nehir karesi hedefle çakışıyor: %s" % c)
+		if seen.has(c):
+			e.append("nehir karesi kapalı kareyle çakışıyor: %s" % c)
+		if rseen.has(c):
+			e.append("nehir karesi tekrar ediyor: %s" % c)
+		rseen[c] = true
 	for t in tile_pool:
 		if tile_pool[t] < 0:
 			e.append("negatif parça sayısı")

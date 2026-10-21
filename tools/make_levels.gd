@@ -34,7 +34,9 @@ func _initialize() -> void:
 			var r := LevelBaker.generate(seed, gw, gh, {
 				"blocked": ls["blocked"], "pois": ls["pois"], "move_slack": ls["slack"],
 				"spare_straight": ls["spare_straight"], "spare_corner": ls["spare_corner"],
-				"junction": ls.get("junction", false), "spare_junction": ls.get("spare_junction", 0)})
+				"junction": ls.get("junction", false), "spare_junction": ls.get("spare_junction", 0),
+				"river": ls.get("river", false), "river_meander": ls.get("river_meander", 0.3),
+				"spare_bridge": ls.get("spare_bridge", 0)})
 			if not r["ok"]:
 				why["üretilemedi"] += 1
 				continue
@@ -48,6 +50,10 @@ func _initialize() -> void:
 				continue
 			if ls.get("need_junction", false) and int(d["tile_pool"].get("junction", 0)) == 0:
 				why["kavşak yok"] = int(why.get("kavşak yok", 0)) + 1
+				continue
+			var bridges := int(d["tile_pool"].get("bridge", 0))
+			if ls.get("river", false) and (bridges < int(ls.get("bridges", [1, 9])[0]) or bridges > int(ls.get("bridges", [1, 9])[1])):
+				why["köprü sayısı"] = int(why.get("köprü sayısı", 0)) + 1
 				continue
 			if ls.get("need_alternative", false) and not LevelBaker.has_alternative(d):
 				why["alternatif yok"] += 1
@@ -76,10 +82,10 @@ func _initialize() -> void:
 			failed = true
 			continue
 		var f := FileAccess.open(LEVEL_PATH % n, FileAccess.WRITE)
-		f.store_string(JSON.stringify(found, "  ", false) + "\n")
+		f.store_string(JSON.stringify(LevelBaker.clean_numbers(found), "  ", false) + "\n")
 		f.close()
 		accepted.append(LevelData.from_dict(found))
-		print("Bölüm %d  seed=%d  deneme=%d  min=%d  limit=%d  zorluk=%d %s  pazar=%d  kapalı=%d  %s" % [
+		print("Bölüm %d  seed=%d  deneme=%d  min=%d  limit=%d  zorluk=%d %s  pazar=%d  kapalı=%d  nehir=%d  %s" % [
 			n, found["seed"], tries, found["minimum_solution_moves"], found["move_limit"], found["difficulty_score"],
-			LevelBaker.difficulty_components(found), found["points_of_interest"].size(), found["blocked_cells"].size(), found["rhythm"]])
+			LevelBaker.difficulty_components(found), found["points_of_interest"].size(), found["blocked_cells"].size(), found.get("river_cells", []).size(), found["rhythm"]])
 	quit(1 if failed else 0)

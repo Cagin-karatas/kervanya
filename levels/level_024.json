@@ -1,0 +1,153 @@
+{
+  "level_id": "w1_c2_l024",
+  "content_version": 1,
+  "world_id": 1,
+  "chapter_id": 2,
+  "grid_width": 7,
+  "grid_height": 7,
+  "start_cell": [
+    6,
+    0
+  ],
+  "goal_cell": [
+    3,
+    6
+  ],
+  "blocked_cells": [
+    [
+      4,
+      3
+    ],
+    [
+      0,
+      4
+    ]
+  ],
+  "points_of_interest": [],
+  "tile_pool": {
+    "straight": 7,
+    "corner": 2,
+    "bridge": 1
+  },
+  "move_slack": 4,
+  "difficulty_score": 4,
+  "rhythm": "Seçim",
+  "template_id": "choice_01",
+  "tutorial_key": "",
+  "assist_after_fail_count": 3,
+  "seed": 5100,
+  "river_cells": [
+    [
+      3,
+      0
+    ],
+    [
+      3,
+      1
+    ],
+    [
+      4,
+      1
+    ],
+    [
+      4,
+      2
+    ],
+    [
+      3,
+      2
+    ],
+    [
+      3,
+      3
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      3,
+      5
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      4,
+      6
+    ]
+  ],
+  "minimum_solution_moves": 8,
+  "move_limit": 12,
+  "star_thresholds": [
+    10,
+    11
+  ],
+  "solution": [
+    {
+      "cell": [
+        6,
+        1
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        6,
+        2
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        6,
+        3
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        6,
+        4
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        6,
+        5
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        6,
+        6
+      ],
+      "type": "corner",
+      "rot": 3
+    },
+    {
+      "cell": [
+        5,
+        6
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        4,
+        6
+      ],
+      "type": "bridge",
+      "rot": 1
+    }
+  ]
+}

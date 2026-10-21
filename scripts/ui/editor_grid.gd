@@ -11,9 +11,10 @@ const COL_BLOCKED := Color("#5d554d")
 const COL_START := Color("#4caf7a")
 const COL_GOAL := Color("#d9534f")
 const COL_POI := Color("#4a90d9")
+const COL_WATER := Color("#5b9bc9")
 const COL_SOLUTION := Color(0.88, 0.66, 0.23, 0.8)
 
-## Araçlar: "empty", "blocked", "start", "goal", "poi"
+## Araçlar: "empty", "blocked", "river", "start", "goal", "poi"
 var tool := "blocked"
 var data: Dictionary = {}
 var solution: Array = []  # [{cell: Vector2i, type: int, rot: int}]
@@ -56,7 +57,7 @@ func _gui_input(event: InputEvent) -> void:
 		if event.pressed:
 			_paint(cell_at(event.position))
 		accept_event()
-	elif event is InputEventMouseMotion and _painting and (tool == "blocked" or tool == "empty"):
+	elif event is InputEventMouseMotion and _painting and (tool == "blocked" or tool == "empty" or tool == "river"):
 		_paint(cell_at(event.position))
 		accept_event()
 
@@ -68,10 +69,16 @@ func _paint(c: Vector2i) -> void:
 	var arr := [c.x, c.y]
 	_remove_from("blocked_cells", c)
 	_remove_from("points_of_interest", c)
+	_remove_from("river_cells", c)
 	match tool:
 		"blocked":
 			if not _is_hub(c):
 				data["blocked_cells"].append(arr)
+		"river":
+			if not _is_hub(c):
+				if not data.has("river_cells"):
+					data["river_cells"] = []
+				data["river_cells"].append(arr)
 		"poi":
 			if not _is_start_or_goal(c):
 				data["points_of_interest"].append(arr)
@@ -119,11 +126,17 @@ func _draw() -> void:
 	var blocked := {}
 	for v in data.get("blocked_cells", []):
 		blocked[_vec(v)] = true
+	var river := {}
+	for v in data.get("river_cells", []):
+		river[_vec(v)] = true
 	for y in range(h()):
 		for x in range(w()):
 			var c := Vector2i(x, y)
 			var r := _rect(c).grow(-3.0)
-			draw_rect(r, COL_BLOCKED if blocked.has(c) else (COL_CELL if (x + y) % 2 == 0 else COL_CELL_ALT))
+			if river.has(c):
+				draw_rect(r, COL_WATER)
+			else:
+				draw_rect(r, COL_BLOCKED if blocked.has(c) else (COL_CELL if (x + y) % 2 == 0 else COL_CELL_ALT))
 	for p in solution:
 		_draw_road(_rect(p["cell"]), TileDefs.mask_of(p["type"], p["rot"]), COL_SOLUTION)
 	_draw_hub(_vec(data["start_cell"]), COL_START)

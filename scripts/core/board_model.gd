@@ -21,6 +21,7 @@ var moves_used: int = 0
 
 var _history: Array[Dictionary] = []
 var _blocked: Dictionary = {}
+var _river: Dictionary = {}
 
 
 func _init(p_level: LevelData, p_move_limit: int = -1) -> void:
@@ -28,6 +29,8 @@ func _init(p_level: LevelData, p_move_limit: int = -1) -> void:
 	move_limit = p_move_limit if p_move_limit >= 0 else level.move_limit
 	for c in level.blocked_cells:
 		_blocked[c] = true
+	for c in level.river_cells:
+		_river[c] = true
 	reset()
 
 
@@ -59,8 +62,20 @@ func has_tile(c: Vector2i) -> bool:
 	return tiles.has(c)
 
 
-func can_place(c: Vector2i) -> bool:
-	return in_bounds(c) and not is_blocked(c) and not is_hub(c) and not tiles.has(c)
+func is_river(c: Vector2i) -> bool:
+	return _river.has(c)
+
+
+## Kare boş ve kullanılabilir mi? type verilirse tür kuralı da denetlenir:
+## nehir karesine yalnız köprü, kara karesine köprü dışındaki parçalar konur.
+func can_place(c: Vector2i, type: int = -1) -> bool:
+	if not in_bounds(c) or is_blocked(c) or is_hub(c) or tiles.has(c):
+		return false
+	return type < 0 or fits(type, c)
+
+
+func fits(type: int, c: Vector2i) -> bool:
+	return (type == TileDefs.Type.BRIDGE) == is_river(c)
 
 
 func moves_left() -> int:
@@ -156,7 +171,7 @@ func best_rotation(type: int, c: Vector2i, ignore := Vector2i(-1, -1)) -> int:
 # ---------------------------------------------------------------- işlemler
 
 func place_from_tray(type: int, c: Vector2i) -> bool:
-	if is_finished() or moves_left() <= 0 or tray_count(type) <= 0 or not can_place(c):
+	if is_finished() or moves_left() <= 0 or tray_count(type) <= 0 or not can_place(c, type):
 		return false
 	var rot := best_rotation(type, c)
 	tiles[c] = {"type": type, "rot": rot}
@@ -177,7 +192,8 @@ func rotate_tile(c: Vector2i) -> bool:
 
 
 func move_tile(from: Vector2i, to: Vector2i) -> bool:
-	if is_finished() or moves_left() <= 0 or not tiles.has(from) or from == to or not can_place(to):
+	if is_finished() or moves_left() <= 0 or not tiles.has(from) or from == to \
+			or not can_place(to, tiles[from]["type"]):
 		return false
 	var t: Dictionary = tiles[from]
 	var old_rot: int = t["rot"]

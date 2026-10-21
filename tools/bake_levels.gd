@@ -20,7 +20,7 @@ func _initialize() -> void:
 			failed = true
 		else:
 			var f := FileAccess.open(path, FileAccess.WRITE)
-			f.store_string(JSON.stringify(r["data"], "  ", false) + "\n")
+			f.store_string(JSON.stringify(LevelBaker.clean_numbers(r["data"]), "  ", false) + "\n")
 			f.close()
 			levels.append(LevelData.from_dict(r["data"]))
 			print("%s  pratik=%d  min=%d  limit=%d  yıldız=%s  %dms" % [

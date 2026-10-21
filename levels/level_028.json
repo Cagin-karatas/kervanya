@@ -1,0 +1,163 @@
+{
+  "level_id": "w1_c2_l028",
+  "content_version": 1,
+  "world_id": 1,
+  "chapter_id": 2,
+  "grid_width": 7,
+  "grid_height": 7,
+  "start_cell": [
+    1,
+    6
+  ],
+  "goal_cell": [
+    2,
+    0
+  ],
+  "blocked_cells": [
+    [
+      6,
+      0
+    ],
+    [
+      3,
+      2
+    ],
+    [
+      4,
+      4
+    ]
+  ],
+  "points_of_interest": [
+    [
+      3,
+      4
+    ],
+    [
+      4,
+      2
+    ]
+  ],
+  "tile_pool": {
+    "straight": 4,
+    "corner": 3,
+    "junction": 2,
+    "bridge": 1
+  },
+  "move_slack": 4,
+  "difficulty_score": 6,
+  "rhythm": "Birleştirme: iki hedef",
+  "template_id": "combo_02",
+  "tutorial_key": "",
+  "assist_after_fail_count": 3,
+  "seed": 9100,
+  "river_cells": [
+    [
+      0,
+      2
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      1,
+      3
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      3,
+      3
+    ],
+    [
+      4,
+      3
+    ],
+    [
+      5,
+      3
+    ],
+    [
+      5,
+      2
+    ],
+    [
+      6,
+      2
+    ]
+  ],
+  "minimum_solution_moves": 8,
+  "move_limit": 14,
+  "star_thresholds": [
+    12,
+    13
+  ],
+  "solution": [
+    {
+      "cell": [
+        1,
+        5
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        1,
+        4
+      ],
+      "type": "corner",
+      "rot": 1
+    },
+    {
+      "cell": [
+        2,
+        4
+      ],
+      "type": "junction",
+      "rot": 3
+    },
+    {
+      "cell": [
+        2,
+        3
+      ],
+      "type": "bridge",
+      "rot": 0
+    },
+    {
+      "cell": [
+        2,
+        2
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        2,
+        1
+      ],
+      "type": "junction",
+      "rot": 0
+    },
+    {
+      "cell": [
+        3,
+        1
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        4,
+        1
+      ],
+      "type": "corner",
+      "rot": 2
+    }
+  ]
+}

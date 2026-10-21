@@ -47,6 +47,8 @@ func _main() -> void:
 			await run_junction()
 		"audio":
 			await run_audio()
+		"bridge":
+			await run_bridge()
 	print("\nSONUÇ [%s] %d geçti, %d başarısız" % [mode, passed, failed])
 	for n in notes:
 		print("  not: " + n)
@@ -167,6 +169,25 @@ func drop_pos(canvas: PuzzleCanvas, c: Vector2i) -> Vector2:
 func open_level_from_menu(n: int) -> bool:
 	if not await wait_scene("LevelSelect"):
 		return false
+	await frames(3)
+	var b := find_button(str(n))
+	if b != null and current_scene.get("scroll") != null:
+		# Gerçek oyuncu gibi listeyi parmakla kaydır, sonra dokun.
+		var sc: ScrollContainer = current_scene.scroll
+		var area := sc.get_global_rect()
+		var guard := 0
+		while not area.encloses(b.get_global_rect()) and guard < 20:
+			var up := b.get_global_rect().position.y < area.position.y
+			var a := area.get_center() + Vector2(0, -area.size.y * 0.3 if up else area.size.y * 0.3)
+			var before := sc.scroll_vertical
+			await drag_path(a, a + Vector2(0, area.size.y * (0.5 if up else -0.5)), true, 12)
+			await frames(3)
+			if sc.scroll_vertical == before:
+				check(false, "parmakla kaydırma listeyi hareket ettirmedi")
+				break
+			guard += 1
+		check(area.encloses(b.get_global_rect()), "bölüm %d butonu kaydırarak görünür oldu" % n)
+		check(current_scene.name == "LevelSelect", "kaydırma bölüm açmadı")
 	await tap_button(str(n))
 	return await wait_scene("PuzzleBoard")
 
@@ -361,14 +382,18 @@ func run_full() -> void:
 	check(find_button("2") != null and find_button("2").disabled, "yeni testçide bölüm 2 kilitli")
 
 
+## "full" senaryosundan sonra çalışır: o senaryo sonunda yeni testçi başlatıp ilerlemeyi sıfırlar,
+## altın ve analitik ise kalır. Yeniden açılışta bu durum aynen geri gelmeli.
 func run_persist() -> void:
 	var d: Dictionary = gs().data
-	check(int(d["last_completed_level"]) == gs().level_count(), "yeniden açılışta ilerleme korundu (%s)" % d["last_completed_level"])
-	var three := 0
-	for k in d["level_stars"]:
-		if int(d["level_stars"][k]) == 3:
-			three += 1
-	check(three == gs().level_count(), "yeniden açılışta yıldızlar korundu (%d x 3 yıldız)" % three)
+	check(int(d["test_tester"]) == 2, "yeniden açılışta testçi numarası korundu (%s)" % d["test_tester"])
+	check(int(d["last_completed_level"]) == 0, "yeni testçinin sıfır ilerlemesi korundu (%s)" % d["last_completed_level"])
+	var evs: Array = root.get_node("AnalyticsService").read_events()
+	var done := 0
+	for e in evs:
+		if e["event"] == "level_complete":
+			done += 1
+	check(done == gs().level_count() + 1, "analitik kaydı yeniden açılışta duruyor (%d level_complete)" % done)
 	change_scene_to_file("res://scenes/level_select.tscn")
 	await wait_scene("LevelSelect")
 	await shot("10_yeniden_acilis_menu")
@@ -404,10 +429,22 @@ func run_layout() -> void:
 func _check_controls_inside(vp: Rect2, where: String) -> void:
 	for c in current_scene.find_children("*", "Control", true, false):
 		if c is Button or c is Label:
+			if _inside_scroll(c):
+				continue
 			if c.is_visible_in_tree() and not vp.grow(1.0).encloses(c.get_global_rect()):
 				check(false, "%s: '%s' ekran dışına taşıyor %s" % [where, c.get("text"), c.get_global_rect()])
 				return
 	check(true, where)
+
+
+## Kaydırılan listedeki öğeler ekran dışında olabilir; kaydırma kutusunun kendisi denetlenir.
+func _inside_scroll(c: Node) -> bool:
+	var p := c.get_parent()
+	while p != null:
+		if p is ScrollContainer:
+			return true
+		p = p.get_parent()
+	return false
 
 
 func run_editor() -> void:
@@ -621,6 +658,64 @@ func run_junction() -> void:
 	await frames(2)
 	await wait_scene("PuzzleBoard")
 	check(current_scene.canvas._slot_rects.size() == 1, "bölüm 1 tepsisinde yalnız düz parça")
+
+
+func run_bridge() -> void:
+	var idx := -1
+	for i in range(gs().level_count()):
+		if gs().levels[i].tutorial_key == "TUT_BRIDGE":
+			idx = i
+	check(idx >= 0, "köprü öğretim bölümü bulundu")
+	gs().current_level_index = idx
+	change_scene_to_file("res://scenes/puzzle_board.tscn")
+	await wait_scene("PuzzleBoard")
+	var board: Node = current_scene
+	var canvas: PuzzleCanvas = board.canvas
+	var m: BoardModel = board.model
+	check(canvas.tutorial_mode == "bridge" and canvas._drag_hint_active(), "köprü ipucu açık")
+	check(canvas._slot_rects.has(TileDefs.Type.BRIDGE), "tepside köprü var")
+	await create_timer(0.8).timeout
+	await shot("b1_kopru_ipucu")
+	# Yanlış bırakmalar: düz parça nehre, köprü karaya. Hamle harcanmaz, uyarı çıkar.
+	var river_cell: Vector2i = board.level.river_cells[0]
+	for rc in board.level.river_cells:
+		if not board.level.is_hub(rc):
+			river_cell = rc
+			break
+	var land := Vector2i(-1, -1)
+	for y in range(board.level.grid_height):
+		for x in range(board.level.grid_width):
+			var c := Vector2i(x, y)
+			if land.x < 0 and m.can_place(c, TileDefs.Type.STRAIGHT):
+				land = c
+	var before := m.signature()
+	await drag_path(slot_pos(canvas, TileDefs.Type.STRAIGHT), drop_pos(canvas, river_cell), false)
+	await frames(2)
+	await shot("b2_nehre_duz_parca")
+	await touch(drop_pos(canvas, river_cell), false)
+	await frames(2)
+	check(m.signature() == before, "nehre düz parça bırakılamadı")
+	check(board.info_label.text == t("RIVER_NEEDS_BRIDGE"), "nehir uyarısı gösterildi")
+	await drag_path(slot_pos(canvas, TileDefs.Type.BRIDGE), drop_pos(canvas, land))
+	await frames(2)
+	check(m.signature() == before, "karaya köprü bırakılamadı")
+	check(board.info_label.text == t("BRIDGE_ON_RIVER"), "köprü uyarısı gösterildi")
+	await play_solution(board)
+	check(m.is_complete(), "bölüm %d (köprü) dokunuşlarla çözüldü" % (idx + 1))
+	check(m.placed_count(TileDefs.Type.BRIDGE) >= 1, "köprü yerleştirildi")
+	await shot("b3_kopru_cozuldu")
+	# Tüm nehirli bölümler oynanarak çözülür.
+	for i in range(gs().level_count()):
+		if gs().levels[i].river_cells.is_empty() or i == idx:
+			continue
+		gs().current_level_index = i
+		change_scene_to_file("res://scenes/puzzle_board.tscn")
+		await frames(2)
+		await wait_scene("PuzzleBoard")
+		await play_solution(current_scene)
+		check(current_scene.model.is_complete(), "bölüm %d dokunuşlarla çözüldü" % (i + 1))
+		if i == gs().level_count() - 1:
+			await shot("b4_bolum_%d" % (i + 1))
 
 
 func run_audio() -> void:

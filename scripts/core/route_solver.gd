@@ -7,7 +7,8 @@ extends RefCounted
 ## - Kavşak parçası yolu ikiye ayırır (3 açıklık); ikinci kol "bekleyen dal" olarak sıraya girer.
 ## - Hub'lar (köy, pazar, hedef) her yöne açıktır; bir hub'dan birden fazla dal çıkabilir.
 ## Yöntem: parça sayısı üzerinde yinelemeli derinleşen DFS (IDDFS). Her dal bir hub'da biter.
-## Parça havuzu (düz/köşe/kavşak sayısı) aşılmaz. Sonuç en az parçalı ağaçtır.
+## Nehir karelerine yalnız köprü (düz maske) konur; köprü havuzdan ayrıca düşer.
+## Parça havuzu (düz/köşe/kavşak/köprü sayısı) aşılmaz. Sonuç en az parçalı ağaçtır.
 
 const DEFAULT_MAX_TILES := 40
 const NODE_BUDGET := 4000000
@@ -16,6 +17,7 @@ const HUB_REEMIT := -1
 var _level: LevelData
 var _required: Dictionary = {}
 var _blocked: Dictionary = {}
+var _river: Dictionary = {}
 var _visited: Dictionary = {}
 var _masks: Dictionary = {}     # parça hücresi -> açıklık maskesi
 var _pending: Array = []        # [hücre, yön]; yön HUB_REEMIT ise hub'dan yeni dal
@@ -40,6 +42,8 @@ func _solve(level: LevelData, max_tiles: int) -> Dictionary:
 		_required[p] = true
 	for b in level.blocked_cells:
 		_blocked[b] = true
+	for r in level.river_cells:
+		_river[r] = true
 	# Ağaç, havuzdaki parça sayısından ve boş hücre sayısından büyük olamaz.
 	var pool_total := 0
 	for t in level.tile_pool:
@@ -56,7 +60,7 @@ func _solve(level: LevelData, max_tiles: int) -> Dictionary:
 		for t in TileDefs.TYPE_NAMES:
 			_used[t] = 0
 		if _dfs(level.start_cell, 0, 0, 0):
-			var placements := placements_from_masks(_found, _found_order)
+			var placements := placements_from_masks(_found, _found_order, _river)
 			return {
 				"solvable": true,
 				"min_moves": placements.size(),
@@ -117,7 +121,7 @@ func _dfs(cur: Vector2i, in_side: int, tiles: int, req: int) -> bool:
 			continue
 		if _try_tile(cur, in_side | d, d, 0, tiles, req):
 			return true
-	if _used[TileDefs.Type.JUNCTION] < _pool(TileDefs.Type.JUNCTION):
+	if not _river.has(cur) and _used[TileDefs.Type.JUNCTION] < _pool(TileDefs.Type.JUNCTION):
 		for i in range(TileDefs.DIRS.size()):
 			var d1: int = TileDefs.DIRS[i]
 			if d1 == in_side:
@@ -132,7 +136,7 @@ func _dfs(cur: Vector2i, in_side: int, tiles: int, req: int) -> bool:
 
 
 func _try_tile(cur: Vector2i, mask: int, out1: int, out2: int, tiles: int, req: int) -> bool:
-	var t := TileDefs.type_for_mask(mask)
+	var t := TileDefs.type_for_mask(mask, _river.has(cur))
 	if t == -1 or _used[t] >= _pool(t):
 		return false
 	_used[t] += 1
@@ -181,10 +185,10 @@ func _min_dist_to_remaining(cur: Vector2i) -> int:
 
 ## Hücre->maske sözlüğünden parça yerleşimleri: [{cell, type, rot}], verilen sırayla
 ## (çözücünün ağacı kurduğu sıra; başlangıçtan dışarı doğru).
-static func placements_from_masks(masks: Dictionary, order: Array = []) -> Array[Dictionary]:
+static func placements_from_masks(masks: Dictionary, order: Array = [], river: Dictionary = {}) -> Array[Dictionary]:
 	var cells: Array = order if order.size() == masks.size() else masks.keys()
 	var out: Array[Dictionary] = []
 	for c in cells:
-		var t := TileDefs.type_for_mask(masks[c])
+		var t := TileDefs.type_for_mask(masks[c], river.has(c))
 		out.append({"cell": c, "type": t, "rot": TileDefs.rotation_for_mask(t, masks[c])})
 	return out

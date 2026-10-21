@@ -21,6 +21,10 @@ const COL_OK := Color(0.30, 0.75, 0.45, 0.45)
 const COL_BAD := Color(0.85, 0.30, 0.30, 0.55)
 const COL_HINT := Color(0.29, 0.56, 0.85, 0.35)
 const COL_TRAY := Color("#4a423a")
+const COL_WATER := Color("#5b9bc9")
+const COL_WATER_DARK := Color("#4682b0")
+const COL_PLANK := Color("#a5743f")
+const COL_PLANK_DARK := Color("#6e4a26")
 
 var model: BoardModel
 var hint: Array[Dictionary] = []
@@ -35,7 +39,8 @@ var _press: Dictionary = {}
 var _drag: Dictionary = {}
 
 ## Öğretim ipuçları: "drag" = tahta boşken tepsiden kareye giden el animasyonu,
-## "rotate" = yanlış yöne bakan parçada "dokun ve döndür" halkası (ilk döndürmeye kadar).
+## "rotate" = yanlış yöne bakan parçada "dokun ve döndür" halkası (ilk döndürmeye kadar),
+## "junction" / "bridge" = o tür ilk kez yerleşene kadar tepsiden doğru kareye giden el.
 var tutorial_mode := ""
 var _rotated_once := false
 var _hint_until_ms := 0
@@ -185,12 +190,12 @@ func _on_release(pos: Vector2) -> void:
 			elif target.x >= 0:
 				changed = model.place_from_tray(_drag["type"], target)
 				if not changed:
-					rejected.emit("no_moves" if model.moves_left() <= 0 else "invalid_cell")
+					rejected.emit(_reject_reason(_drag["type"], target))
 		else:
 			var from: Vector2i = _drag["cell"]
 			if target == from:
 				pass
-			elif target.x >= 0 and model.can_place(target):
+			elif target.x >= 0 and model.can_place(target, _drag["type"]):
 				changed = model.move_tile(from, target)
 				if not changed:
 					rejected.emit("no_moves")
@@ -198,7 +203,7 @@ func _on_release(pos: Vector2) -> void:
 				# Tahta dışına veya tepsiye bırakıldı: parça tepsiye döner.
 				changed = model.return_to_tray(from)
 			else:
-				rejected.emit("invalid_cell")
+				rejected.emit(_reject_reason(_drag["type"], target))
 	elif _press.get("source") == "board":
 		changed = model.rotate_tile(_press["cell"])
 		if not changed:
@@ -207,6 +212,15 @@ func _on_release(pos: Vector2) -> void:
 	if changed:
 		_hint_until_ms = 0
 		board_changed.emit()
+
+
+## Bırakma neden reddedildi: hamle bitti, nehir/köprü kuralı veya dolu/kapalı kare.
+func _reject_reason(type: int, target: Vector2i) -> String:
+	if model.moves_left() <= 0:
+		return "no_moves"
+	if model.can_place(target) and not model.fits(type, target):
+		return "bridge_land" if type == TileDefs.Type.BRIDGE else "river_needs_bridge"
+	return "invalid_cell"
 
 
 # ---------------------------------------------------------------- çizim
@@ -229,6 +243,8 @@ func _draw() -> void:
 				var k := r.grow(-r.size.x * 0.3)
 				draw_line(k.position, k.end, Color(0, 0, 0, 0.25), 6.0)
 				draw_line(Vector2(k.end.x, k.position.y), Vector2(k.position.x, k.end.y), Color(0, 0, 0, 0.25), 6.0)
+			elif model.is_river(c):
+				_draw_water(c, r)
 			else:
 				draw_rect(r, COL_CELL if (x + y) % 2 == 0 else COL_CELL_ALT)
 
@@ -243,7 +259,7 @@ func _draw() -> void:
 		if c == drag_from:
 			continue
 		var t: Dictionary = model.tiles[c]
-		_draw_road(cell_rect(c), TileDefs.mask_of(t["type"], t["rot"]),
+		_draw_tile(cell_rect(c), t["type"], TileDefs.mask_of(t["type"], t["rot"]),
 				COL_ROAD_ON if connected.has(c) else COL_ROAD)
 
 	_draw_hub(lvl.start_cell, COL_START, "start", true)
@@ -260,7 +276,7 @@ func _draw() -> void:
 		# Gölge, parça bırakılınca alacağı yönde çizilir; görülen ile olan aynı kalır.
 		var ghost_rot: int = _drag["rot"]
 		if target.x >= 0 and target != drag_from:
-			var ok := model.can_place(target) and model.moves_left() > 0
+			var ok := model.can_place(target, _drag["type"]) and model.moves_left() > 0
 			draw_rect(cell_rect(target).grow(-3.0), COL_OK if ok else COL_BAD)
 			if not ok:
 				# Geçersiz kare yalnız renkle değil, çarpı işaretiyle de gösterilir.
@@ -271,7 +287,52 @@ func _draw() -> void:
 				ghost_rot = model.best_rotation(_drag["type"], target, drag_from)
 		var ghost := Rect2(gpos - Vector2(_cell, _cell) * 0.5, Vector2(_cell, _cell))
 		draw_rect(ghost.grow(-6.0), Color(1, 1, 1, 0.35))
-		_draw_road(ghost, TileDefs.mask_of(_drag["type"], ghost_rot), COL_ROAD)
+		_draw_tile(ghost, _drag["type"], TileDefs.mask_of(_drag["type"], ghost_rot), COL_ROAD)
+
+
+## Nehir karesi: su ve hafif dalgalar. Kıyı tarafları (nehir olmayan komşu) koyu çizgiyle belirtilir.
+func _draw_water(c: Vector2i, r: Rect2) -> void:
+	draw_rect(r, COL_WATER)
+	var t := Time.get_ticks_msec() / 900.0
+	for i in range(3):
+		var y := r.position.y + r.size.y * (0.25 + 0.25 * i)
+		var pts := PackedVector2Array()
+		for k in range(9):
+			var fx := float(k) / 8.0
+			pts.append(Vector2(r.position.x + r.size.x * (0.12 + 0.76 * fx),
+					y + sin(fx * TAU + t + i + c.x * 0.7 + c.y) * r.size.y * 0.035))
+		draw_polyline(pts, Color(1, 1, 1, 0.35), maxf(2.0, r.size.x * 0.03))
+	for d in TileDefs.DIRS:
+		var n: Vector2i = c + TileDefs.dir_offset(d)
+		if model.in_bounds(n) and not model.is_river(n):
+			var o := Vector2(TileDefs.dir_offset(d))
+			var center := r.get_center() + o * r.size.x * 0.5
+			var side := Vector2(-o.y, o.x) * r.size.x * 0.5
+			draw_line(center - side, center + side, COL_WATER_DARK, maxf(3.0, r.size.x * 0.05))
+
+
+## Parça çizimi: köprü tahta kalaslı, diğerleri yol.
+func _draw_tile(rect: Rect2, type: int, mask: int, color: Color) -> void:
+	if type != TileDefs.Type.BRIDGE:
+		_draw_road(rect, mask, color)
+		return
+	var along := Vector2(0, 1) if mask & TileDefs.N else Vector2(1, 0)
+	var across := Vector2(along.y, along.x)
+	var center := rect.get_center()
+	var half := rect.size.x * 0.5
+	var width := rect.size.x * 0.36
+	var planks := 5
+	for i in range(planks):
+		var f := (float(i) + 0.5) / planks * 2.0 - 1.0
+		var pc := center + along * f * half * 0.92
+		var a := pc - across * width
+		var b := pc + across * width
+		draw_line(a, b, COL_PLANK, rect.size.x * 0.15)
+		draw_line(a + along * rect.size.x * 0.07, b + along * rect.size.x * 0.07, COL_PLANK_DARK, 2.0)
+	# Korkuluklar; yol rengi bağlantıyı gösterir.
+	for s in [-1.0, 1.0]:
+		var off: Vector2 = across * width * s
+		draw_line(center - along * half + off, center + along * half + off, color, rect.size.x * 0.06)
 
 
 func _draw_road(rect: Rect2, mask: int, color: Color) -> void:
@@ -316,8 +377,9 @@ func _draw_tray() -> void:
 		draw_rect(r, COL_TRAY if count > 0 else COL_TRAY.darkened(0.4))
 		var icon_size := minf(r.size.y * 0.7, r.size.x * 0.5)
 		var icon := Rect2(r.position + Vector2(r.size.x * 0.08, (r.size.y - icon_size) / 2.0), Vector2(icon_size, icon_size))
-		draw_rect(icon, COL_CELL if shown > 0 else COL_CELL.darkened(0.5))
-		_draw_road(icon, TileDefs.mask_of(t, 0), COL_ROAD if shown > 0 else COL_ROAD.darkened(0.5))
+		var bg := COL_WATER if t == TileDefs.Type.BRIDGE else COL_CELL
+		draw_rect(icon, bg if shown > 0 else bg.darkened(0.5))
+		_draw_tile(icon, t, TileDefs.mask_of(t, 0), COL_ROAD if shown > 0 else COL_ROAD.darkened(0.5))
 		var text_pos := Vector2(icon.end.x + 20.0, r.get_center().y + 22.0)
 		draw_string(font, text_pos, "× %d" % shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 64,
 				UiKit.TEXT if shown > 0 else UiKit.MUTED)
@@ -331,7 +393,7 @@ func play_drag_hint(cycles: int = 2) -> void:
 
 
 func _process(_delta: float) -> void:
-	if model != null and (_drag_hint_active() or _rotate_hint_cell().x >= 0):
+	if model != null and (_drag_hint_active() or _rotate_hint_cell().x >= 0 or not model.level.river_cells.is_empty()):
 		queue_redraw()
 
 
@@ -340,8 +402,9 @@ func _drag_hint_active() -> bool:
 		return false
 	if Time.get_ticks_msec() < _hint_until_ms:
 		return true
-	if tutorial_mode == "junction":
-		return model.placed_count(TileDefs.Type.JUNCTION) == 0
+	var focus := _tutorial_type()
+	if focus >= 0:
+		return model.placed_count(focus) == 0
 	return tutorial_mode == "drag" and model.tiles.is_empty()
 
 
@@ -349,7 +412,7 @@ func _drag_hint_active() -> bool:
 func _next_hint_step() -> Dictionary:
 	for h in hint:
 		var hc: Vector2i = h["cell"]
-		if tutorial_mode == "junction" and h["type"] != TileDefs.Type.JUNCTION:
+		if _tutorial_type() >= 0 and h["type"] != _tutorial_type():
 			continue
 		if model.cell_mask(hc) == TileDefs.mask_of(h["type"], h["rot"]):
 			continue
@@ -357,6 +420,16 @@ func _next_hint_step() -> Dictionary:
 			continue
 		return h
 	return {}
+
+
+## Öğretilen parça türü ("junction"/"bridge" kipleri), yoksa -1.
+func _tutorial_type() -> int:
+	match tutorial_mode:
+		"junction":
+			return TileDefs.Type.JUNCTION
+		"bridge":
+			return TileDefs.Type.BRIDGE
+	return -1
 
 
 func _rotate_hint_cell() -> Vector2i:
@@ -383,7 +456,7 @@ func _draw_tutorial() -> void:
 			var alpha := clampf(minf(t / 0.1, (1.0 - t) / 0.15), 0.0, 1.0)
 			var r := Rect2(pos - Vector2(_cell, _cell) * 0.45, Vector2(_cell, _cell) * 0.9)
 			draw_rect(r, Color(1, 1, 1, 0.3 * alpha))
-			_draw_road(r, TileDefs.mask_of(step["type"], step["rot"]), Color(COL_ROAD_ON, 0.8 * alpha))
+			_draw_tile(r, step["type"], TileDefs.mask_of(step["type"], step["rot"]), Color(COL_ROAD_ON, 0.8 * alpha))
 			# Parmak: parçanın biraz altında içi boş daire
 			var finger := pos + Vector2(_cell * 0.25, _cell * 0.45)
 			draw_circle(finger, _cell * 0.16, Color(1, 1, 1, 0.55 * alpha))

@@ -3,7 +3,8 @@ extends RefCounted
 ## Yol parçası tanımları ve yön bit maskeleri.
 ## Yönler: N=1, E=2, S=4, W=8. Döndürme her zaman saat yönünde 90 derecedir.
 
-enum Type { STRAIGHT = 0, CORNER = 1, JUNCTION = 2 }
+## BRIDGE (köprü) yalnız nehir karelerine konur ve düz parça gibi iki karşı kenarı bağlar.
+enum Type { STRAIGHT = 0, CORNER = 1, JUNCTION = 2, BRIDGE = 3 }
 
 const N := 1
 const E := 2
@@ -16,12 +17,14 @@ const BASE_MASK := {
 	Type.STRAIGHT: N | S,
 	Type.CORNER: N | E,
 	Type.JUNCTION: N | E | S,
+	Type.BRIDGE: N | S,
 }
 
 const TYPE_NAMES := {
 	Type.STRAIGHT: "straight",
 	Type.CORNER: "corner",
 	Type.JUNCTION: "junction",
+	Type.BRIDGE: "bridge",
 }
 
 
@@ -58,7 +61,7 @@ static func opposite(d: int) -> int:
 
 
 static func rotation_count(type: int) -> int:
-	return 2 if type == Type.STRAIGHT else 4
+	return 2 if type == Type.STRAIGHT or type == Type.BRIDGE else 4
 
 
 static func mask_of(type: int, rot: int) -> int:
@@ -72,7 +75,10 @@ static func rotation_for_mask(type: int, mask: int) -> int:
 	return -1
 
 
-static func type_for_mask(mask: int) -> int:
+## Maskeye karşılık gelen parça türü. Nehir karesinde yalnız köprü (düz maske) geçerlidir.
+static func type_for_mask(mask: int, on_river := false) -> int:
+	if on_river:
+		return Type.BRIDGE if mask == (N | S) or mask == (E | W) else -1
 	if mask == (N | S) or mask == (E | W):
 		return Type.STRAIGHT
 	for r in range(4):

@@ -32,6 +32,7 @@ func _initialize() -> void:
 		"test_generated_levels_properties",
 		"test_town_model",
 		"test_junction",
+		"test_bridge",
 		"test_audio_assets",
 	]
 	for t in tests:
@@ -84,7 +85,7 @@ func test_tile_rotation() -> void:
 	for t in TD.TYPE_NAMES:
 		for r in range(TD.rotation_count(t)):
 			var m := TD.mask_of(t, r)
-			check(TD.type_for_mask(m) == t, "type_for_mask")
+			check(TD.type_for_mask(m, t == TD.Type.BRIDGE) == t, "type_for_mask")
 			check(TD.rotation_for_mask(t, m) == r, "rotation_for_mask")
 
 
@@ -197,7 +198,7 @@ func test_fuzz_no_tile_loss_or_duplication() -> void:
 			var c2 := Vector2i(rng.randi_range(-1, l.grid_width), rng.randi_range(-1, l.grid_height))
 			match rng.randi_range(0, 5):
 				0, 1:
-					m.place_from_tray(rng.randi_range(0, 1), c)
+					m.place_from_tray(rng.randi_range(0, TileDefs.TYPE_NAMES.size() - 1), c)
 				2:
 					m.rotate_tile(c)
 				3:
@@ -217,6 +218,9 @@ func test_fuzz_no_tile_loss_or_duplication() -> void:
 			for tc in m.tiles:
 				if not l.in_bounds(tc) or m.is_blocked(tc) or l.is_hub(tc):
 					check(false, "%s geçersiz hücrede parça %s" % [l.level_id, tc])
+					return
+				if (m.tiles[tc]["type"] == TileDefs.Type.BRIDGE) != l.is_river(tc):
+					check(false, "%s köprü/nehir kuralı bozuldu %s" % [l.level_id, tc])
 					return
 			if m.moves_used < 0:
 				check(false, "negatif hamle")
@@ -569,6 +573,81 @@ func test_junction() -> void:
 		if lv.tutorial_key == "TUT_JUNCTION":
 			found = int(lv.tile_pool.get(TD.Type.JUNCTION, 0)) > 0
 	check(found, "kavşak öğretim bölümü var ve kavşak içeriyor")
+
+
+func test_bridge() -> void:
+	var TD := TileDefs
+	check(TD.rotation_count(TD.Type.BRIDGE) == 2, "köprünün iki yönü var")
+	check(TD.type_for_mask(TD.N | TD.S, true) == TD.Type.BRIDGE, "nehirde düz maske köprüdür")
+	check(TD.type_for_mask(TD.N | TD.E, true) == -1, "nehirde köşe olmaz")
+	check(TD.type_for_mask(TD.N | TD.S) == TD.Type.STRAIGHT, "karada düz maske düz parçadır")
+	# Dikey nehir x=2; köy solda, hedef sağda.
+	var base := {"level_id": "b", "grid_width": 5, "grid_height": 5, "start_cell": [0, 2], "goal_cell": [4, 2],
+			"blocked_cells": [], "points_of_interest": [], "river_cells": [[2, 0], [2, 1], [2, 2], [2, 3], [2, 4]],
+			"move_limit": 99, "star_thresholds": [99, 99]}
+	var no_b := base.duplicate(true)
+	no_b["tile_pool"] = {"straight": 10, "corner": 10}
+	check(LevelData.from_dict(no_b).validate().is_empty(), "nehirli bölüm şeması geçerli")
+	check(not RouteSolver.solve(LevelData.from_dict(no_b))["solvable"], "köprüsüz nehir geçilemez")
+	var with_b := base.duplicate(true)
+	with_b["tile_pool"] = {"straight": 10, "corner": 10, "bridge": 1}
+	var res := RouteSolver.solve(LevelData.from_dict(with_b))
+	check(res["solvable"] and res["min_moves"] == 3, "köprüyle 3 parça (%d)" % res["min_moves"])
+	var bridges := 0
+	for p in res["placements"]:
+		if p["type"] == TD.Type.BRIDGE:
+			bridges += 1
+			check(p["cell"].x == 2, "köprü nehirde")
+	check(bridges == 1, "çözümde bir köprü")
+	# Oyun kuralları
+	var l := LevelData.from_dict(with_b)
+	var m := BoardModel.new(l, 999)
+	check(not m.place_from_tray(TD.Type.STRAIGHT, Vector2i(2, 2)), "nehre düz parça konmaz")
+	check(not m.place_from_tray(TD.Type.BRIDGE, Vector2i(1, 2)), "karaya köprü konmaz")
+	check(m.moves_used == 0, "reddedilen bırakma hamle harcamaz")
+	check(m.place_from_tray(TD.Type.STRAIGHT, Vector2i(1, 2)), "karaya düz parça")
+	check(not m.move_tile(Vector2i(1, 2), Vector2i(2, 1)), "düz parça nehre taşınamaz")
+	check(m.place_from_tray(TD.Type.BRIDGE, Vector2i(2, 1)), "köprü nehre")
+	check(m.move_tile(Vector2i(2, 1), Vector2i(2, 2)), "köprü nehirde taşınır")
+	check(not m.move_tile(Vector2i(2, 2), Vector2i(3, 3)), "köprü karaya taşınamaz")
+	check(m.cell_mask(Vector2i(2, 2)) == TD.W | TD.E, "köprü komşulara göre yatay döner")
+	check(m.place_from_tray(TD.Type.STRAIGHT, Vector2i(3, 2)), "karşı yakaya düz parça")
+	check(m.is_complete(), "köprüyle rota tamam")
+	# Nehir şema kuralları
+	var bad := with_b.duplicate(true)
+	bad["blocked_cells"] = [[2, 0]]
+	check(not LevelData.from_dict(bad).validate().is_empty(), "kapalı kare nehirle çakışamaz")
+	bad = with_b.duplicate(true)
+	bad["river_cells"].append([0, 2])
+	check(not LevelData.from_dict(bad).validate().is_empty(), "nehir köyle çakışamaz")
+	# Üretici: nehir karşı kenarlara uzanır, köy ve hedef karşı yakalarda, çözüm köprü kullanır.
+	for seed in [3, 11, 99, 500]:
+		var a := LevelBaker.generate(seed, 6, 6, {"blocked": 0.1, "river": true})
+		var b := LevelBaker.generate(seed, 6, 6, {"blocked": 0.1, "river": true})
+		check(a["ok"], "nehirli seed %d üretildi" % seed)
+		if not a["ok"]:
+			continue
+		check(JSON.stringify(a["data"]) == JSON.stringify(b["data"]), "nehirli seed %d deterministik" % seed)
+		var gl := LevelData.from_dict(a["data"])
+		check(gl.validate().is_empty(), "nehirli seed %d şema" % seed)
+		check(int(gl.tile_pool[TD.Type.BRIDGE]) >= 1, "nehirli seed %d köprü havuzu" % seed)
+		var rows := {}
+		var cols := {}
+		for c in gl.river_cells:
+			rows[c.y] = true
+			cols[c.x] = true
+		check(rows.size() == 6 or cols.size() == 6, "nehir tahtayı boydan boya keser (seed %d)" % seed)
+		var gm := BoardModel.new(gl, 999)
+		for p in gl.solution:
+			check(gm.place_from_tray(p["type"], p["cell"]), "seed %d çözüm yerleşir %s" % [seed, p["cell"]])
+			var g := 0
+			while gm.cell_mask(p["cell"]) != TD.mask_of(p["type"], p["rot"]) and g < 4:
+				gm.rotate_tile(p["cell"])
+				g += 1
+		check(gm.is_complete(), "nehirli seed %d oyunda çözülüyor" % seed)
+	# Nehirsiz üretim eski bölümleri değiştirmez (aynı seed, aynı tahta)
+	var plain := LevelBaker.generate(42, 6, 6, {"blocked": 0.2, "pois": 1})
+	check(not plain["data"].has("river_cells"), "nehirsiz üretimde nehir alanı yok")
 
 
 func test_audio_assets() -> void:
