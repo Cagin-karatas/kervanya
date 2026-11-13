@@ -123,6 +123,17 @@ Tek seferlik ayar: GitHub'da repo → **Settings → Pages → Source: GitHub Ac
 Yerelde denemek için: Project → Export → **Web** → `build/web/index.html`, sonra
 `cd build/web && python3 -m http.server` ve tarayıcıda `localhost:8000`.
 
+## iPhone'da deneme: TestFlight
+
+Export ayarı (`iOS`) hazır: paket `com.caginkaratas.kervanya`, yalnız iPhone, dikey, otomatik imza,
+ikon `assets/icons/app_icon_1024.png` (saydamlıksız). Şifreleme sorusu Info.plist'te "yok" olarak işaretli.
+
+1. Godot → Project → Export → **iOS** → `App Store Team ID` alanına Team ID'ni yaz (developer.apple.com → Membership).
+2. Her yeni yüklemede `Version`'ı (build numarası) 1 artır; sürüm değişince `Short Version`'ı da güncelle.
+3. **Export Project** → `build/ios/Kervanya.xcodeproj` → Xcode'da aç.
+4. Xcode: cihaz olarak **Any iOS Device (arm64)** → Product → **Archive** → Distribute App → **App Store Connect** → Upload.
+5. App Store Connect → TestFlight → Internal Testing grubuna build'i ekle → iPhone'da TestFlight'tan kur.
+
 ## Android'de deneme (Gün 7)
 
 Hazır debug APK sohbette ek olarak paylaşıldı (git'e girmez). Kurulum ve test adımları: **[docs/gun7-test-kiti.md](docs/gun7-test-kiti.md)**.
