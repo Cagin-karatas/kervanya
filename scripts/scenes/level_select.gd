@@ -21,7 +21,9 @@ func _ready() -> void:
 		title.mouse_filter = Control.MOUSE_FILTER_STOP
 		title.gui_input.connect(_on_title_input)
 	box.add_child(title)
-	box.add_child(UiKit.label(tr("MENU_SUBTITLE"), 36, UiKit.MUTED))
+	# Sürüm numarası: telefonda/web'de hangi sürümün açık olduğunu görmek için.
+	var version := str(ProjectSettings.get_setting("application/config/version", "0"))
+	box.add_child(UiKit.label("%s · v%s" % [tr("MENU_SUBTITLE"), version], 36, UiKit.MUTED))
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 20)
 	var cur: Dictionary = GameState.data.get("currencies", {})
