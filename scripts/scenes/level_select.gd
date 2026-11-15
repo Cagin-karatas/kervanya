@@ -14,7 +14,7 @@ var _dragged := false
 
 
 func _ready() -> void:
-	var box := UiKit.build_screen(self, 24)
+	var box := UiKit.build_screen(self, 24, "menu")
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 20)
 	head.alignment = BoxContainer.ALIGNMENT_CENTER

@@ -15,6 +15,7 @@ var _fail_counts: Dictionary = {}
 
 
 func _ready() -> void:
+	_apply_theme()
 	load_levels()
 	data = SaveManager.load_data()
 	SaveManager.save_data(data)
@@ -94,6 +95,19 @@ func set_privacy(analytics: bool, version: int) -> void:
 		data["privacy_choices"]["analytics"] = analytics
 	if not analytics:
 		AnalyticsService.clear()
+
+
+## Oyunun yazı tipi (Baloo 2, Türkçe karakterli). Eksik simgeler (★) için Godot'un varsayılanı yedek.
+func _apply_theme() -> void:
+	var path := "res://assets/fonts/Baloo2-SemiBold.ttf"
+	if not ResourceLoader.exists(path):
+		return
+	var f: FontFile = load(path)
+	f.fallbacks = [ThemeDB.fallback_font]
+	var th := Theme.new()
+	th.default_font = f
+	th.default_font_size = 40
+	get_tree().root.theme = th
 
 
 ## Günlük görev durumu (bugünün görevleri garanti edilir).

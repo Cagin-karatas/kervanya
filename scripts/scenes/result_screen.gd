@@ -6,7 +6,7 @@ func _ready() -> void:
 	var r := GameState.last_result
 	var idx: int = r.get("level_index", 0)
 	var won: bool = r.get("won", false)
-	var box := UiKit.build_screen(self, 36)
+	var box := UiKit.build_screen(self, 36, "menu")
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(UiKit.label(tr("LEVEL_N") % (idx + 1), 44, UiKit.MUTED))
 	box.add_child(UiKit.label(tr("WIN_TITLE") if won else tr("FAIL_TITLE"), 80, UiKit.ACCENT if won else UiKit.TEXT))

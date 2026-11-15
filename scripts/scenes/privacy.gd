@@ -8,7 +8,7 @@ const POLICY_VERSION := 1
 
 func _ready() -> void:
 	var first_time := not GameState.privacy_decided()
-	var box := UiKit.build_screen(self, 26)
+	var box := UiKit.build_screen(self, 26, "menu")
 	var logo := UiKit.icon("ui/logo.png", 170)
 	if logo != null and first_time:
 		box.add_child(logo)

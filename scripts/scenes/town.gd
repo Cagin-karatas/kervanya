@@ -11,7 +11,7 @@ var _cards: Dictionary = {}  # id -> {icon, level, effect, cost, button, reason}
 func _ready() -> void:
 	AnalyticsService.track("town_opened", {"town_level": TownModel.town_level(GameState.data)})
 	AudioManager.play_music("town")
-	var box := UiKit.build_screen(self, 18)
+	var box := UiKit.build_screen(self, 18, "town")
 	var top := HBoxContainer.new()
 	var title := UiKit.label(tr("TOWN"), 64, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_LEFT)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -238,27 +238,52 @@ func _draw() -> void:
 		return
 	var lvl := model.level
 	var board := Rect2(_origin, Vector2(lvl.grid_width, lvl.grid_height) * _cell)
-	draw_rect(board.grow(10.0), COL_BOARD)
+	_draw_frame(board)
 	var connected := model.reachable()
 	var drag_from: Vector2i = _drag.get("cell", Vector2i(-1, -1)) if _drag.get("source") == "board" else Vector2i(-1, -1)
-	var ground := Art.tex("tiles/ground.png")
 
+	# 1) Zemin: tek parça kum. Derin kum aynı zeminin koyu, sıcak tonu; kareler arası dikiş yok.
+	var terrain := Art.tex("tiles/terrain.png")
+	var ground := Art.tex("tiles/ground.png")
+	var deep := Art.tex("tiles/terrain_deep.png")
 	for y in range(lvl.grid_height):
 		for x in range(lvl.grid_width):
 			var c := Vector2i(x, y)
 			var r := cell_rect(c)
-			if ground != null:
-				# Kum zemin; satranç deseni çok hafif bir tonla korunur, kare sınırları ince çizgiyle.
-				draw_texture_rect(ground, r, false, Color.WHITE if (x + y) % 2 == 0 else Color(0.96, 0.94, 0.9))
-				draw_rect(r, Color(0.36, 0.27, 0.18, 0.18), false, 2.0)
-			else:
-				draw_rect(r.grow(-3.0), COL_CELL if (x + y) % 2 == 0 else COL_CELL_ALT)
 			if model.is_dune(c):
-				_draw_dune(r)
+				if deep != null:
+					_ground_region(deep, r, c)
+				else:
+					_ground_cell(terrain if terrain != null else ground, r, c, Color(1.0, 0.8, 0.52))
+					_dune_ripples(r, c)
+			elif terrain != null:
+				_ground_region(terrain, r, c)
+			elif ground != null:
+				_ground_cell(ground, r, c, Color.WHITE)
+			else:
+				draw_rect(r, COL_CELL if (x + y) % 2 == 0 else COL_CELL_ALT)
+	# 2) Nehir
+	for y in range(lvl.grid_height):
+		for x in range(lvl.grid_width):
+			var c := Vector2i(x, y)
+			if model.is_river(c) and not model.is_blocked(c):
+				_draw_water(c, cell_rect(c))
+	# 3) Çok hafif kare çizgileri (yerleştirme için yol gösterir, zemini bölmez)
+	var line := Color(0.35, 0.24, 0.14, 0.10)
+	for x in range(1, lvl.grid_width):
+		var px := board.position.x + x * _cell
+		draw_line(Vector2(px, board.position.y + 6.0), Vector2(px, board.end.y - 6.0), line, 2.0)
+	for y in range(1, lvl.grid_height):
+		var py := board.position.y + y * _cell
+		draw_line(Vector2(board.position.x + 6.0, py), Vector2(board.end.x - 6.0, py), line, 2.0)
+	# 4) Kum bedeli rozetleri ve kayalar (nesneler zeminin üstünde, gölgeli)
+	for y in range(lvl.grid_height):
+		for x in range(lvl.grid_width):
+			var c := Vector2i(x, y)
+			if model.is_dune(c) and not model.tiles.has(c):
+				_draw_chip(cell_rect(c), "%d" % LevelData.DUNE_COST, Color("#b9852a"))
 			if model.is_blocked(c):
-				_draw_blocked(r)
-			elif model.is_river(c):
-				_draw_water(c, r)
+				_draw_blocked(cell_rect(c))
 
 	if show_hint:
 		for h in hint:
@@ -307,13 +332,92 @@ func _draw() -> void:
 
 
 ## Derin kum: koyu turuncu kum ve köşede "2" hamle bedeli rozeti.
-func _draw_dune(r: Rect2) -> void:
-	var t := Art.tex("tiles/dune.png")
+## Aynı dokuyu kareye, komşu karelerle ayna simetrik döşer: kenarlar birbirine dikişsiz oturur.
+func _ground_cell(t: Texture2D, r: Rect2, c: Vector2i, mod: Color) -> void:
+	var ts := t.get_size()
+	var src := Rect2(6, 6, ts.x - 12, ts.y - 12)
+	var sx := -1.0 if c.x % 2 == 1 else 1.0
+	var sy := -1.0 if c.y % 2 == 1 else 1.0
+	draw_set_transform(r.get_center(), 0.0, Vector2(sx, sy))
+	draw_texture_rect_region(t, Rect2(-r.size / 2.0 - Vector2(0.5, 0.5), r.size + Vector2.ONE), src, mod)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Kesintisiz büyük doku (terrain): her kare dokunun kendi konumuna düşen parçasını alır.
+func _ground_region(t: Texture2D, r: Rect2, c: Vector2i) -> void:
+	const PER := 3   # dokunun bir kenarı kaç kareye yayılır
+	var ts := t.get_size()
+	var part := ts / PER
+	var src := Rect2(Vector2(posmod(c.x, PER), posmod(c.y, PER)) * part, part)
+	draw_texture_rect_region(t, r.grow(0.5), src)
+
+
+## Derin kum dokusu yokken: rüzgar dalgası çizgileri.
+func _dune_ripples(r: Rect2, c: Vector2i) -> void:
+	var col := Color(0.55, 0.33, 0.12, 0.22)
+	for i in range(3):
+		var pts := PackedVector2Array()
+		var y := r.position.y + r.size.y * (0.25 + 0.25 * i)
+		for k in range(9):
+			var f := float(k) / 8.0
+			pts.append(Vector2(r.position.x + r.size.x * f, y + sin(f * TAU + c.x * 1.7 + i) * r.size.y * 0.05))
+		draw_polyline(pts, col, maxf(2.0, r.size.x * 0.025))
+
+
+## Tahta çerçevesi: görsel paketinde ui/board_frame.png varsa dokuz parçalı çizilir; yoksa ahşap çerçeve.
+func _draw_frame(board: Rect2) -> void:
+	var outer := board.grow(_cell * 0.16)
+	var t := Art.tex("ui/board_frame.png")
 	if t != null:
-		draw_texture_rect(t, r, false, Color(1, 1, 1, 0.92))
-	else:
-		draw_rect(r.grow(-3.0), COL_DUNE)
-	_draw_chip(r, "%d" % LevelData.DUNE_COST, Color("#b9852a"))
+		var sb := StyleBoxTexture.new()
+		sb.texture = t
+		var m := t.get_size().x * 0.09
+		sb.texture_margin_left = m
+		sb.texture_margin_right = m
+		sb.texture_margin_top = m
+		sb.texture_margin_bottom = m
+		draw_style_box(sb, outer.grow(_cell * 0.06))
+		return
+	var wood := StyleBoxFlat.new()
+	wood.bg_color = Color("#7a4f2c")
+	wood.set_corner_radius_all(int(_cell * 0.22))
+	wood.border_color = Color("#3a2318")
+	wood.set_border_width_all(4)
+	wood.shadow_color = Color(0, 0, 0, 0.35)
+	wood.shadow_size = 14
+	wood.shadow_offset = Vector2(0, 8)
+	draw_style_box(wood, outer)
+	# İç pervaz ve kilim taşları
+	draw_rect(board.grow(_cell * 0.05), Color("#a8713f"), false, maxf(3.0, _cell * 0.03))
+	var n := 0
+	var step := _cell * 0.5
+	var x := outer.position.x + step
+	while x < outer.end.x - step * 0.5:
+		var col := Color("#2fa39a") if n % 2 == 0 else Color("#e0a93b")
+		_diamond(Vector2(x, (outer.position.y + board.position.y) / 2.0), _cell * 0.045, col)
+		_diamond(Vector2(x, (outer.end.y + board.end.y) / 2.0), _cell * 0.045, col)
+		x += step
+		n += 1
+	var y := outer.position.y + step
+	while y < outer.end.y - step * 0.5:
+		var col := Color("#c8653a") if n % 2 == 0 else Color("#e0a93b")
+		_diamond(Vector2((outer.position.x + board.position.x) / 2.0, y), _cell * 0.045, col)
+		_diamond(Vector2((outer.end.x + board.end.x) / 2.0, y), _cell * 0.045, col)
+		y += step
+		n += 1
+
+
+func _diamond(c: Vector2, r: float, col: Color) -> void:
+	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)]), col)
+
+
+## Nesnenin altına yumuşak temas gölgesi (nesneler zemine "otursun").
+func _contact_shadow(r: Rect2, scale: float = 1.0) -> void:
+	var c := r.get_center() + Vector2(r.size.x * 0.05, r.size.y * 0.28)
+	draw_set_transform(c, 0.0, Vector2(1.0, 0.38))
+	for i in range(3):
+		draw_circle(Vector2.ZERO, r.size.x * 0.36 * scale * (1.0 - i * 0.18), Color(0.23, 0.13, 0.06, 0.12))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## Kare köşesinde küçük yazılı rozet (hamle bedeli, vaha bonusu).
@@ -329,9 +433,17 @@ func _draw_chip(r: Rect2, text: String, color: Color) -> void:
 
 
 func _draw_blocked(r: Rect2) -> void:
-	var rock := Art.tex("tiles/rock.png")
+	# Kaidesiz kaya nesnesi tercih edilir (tiles/rock_obj.png); yoksa yolculuktaki kaya kullanılır.
+	var rock := Art.tex("tiles/rock_obj.png")
+	if rock == null:
+		rock = Art.tex("journey/obstacle_rock.png")
 	if rock != null:
-		draw_texture_rect(rock, r, false)
+		_contact_shadow(r)
+		Art.draw_fit(self, rock, r, 0.92, Color.WHITE, Vector2(0, -r.size.y * 0.04))
+		return
+	var old := Art.tex("tiles/rock.png")
+	if old != null:
+		draw_texture_rect(old, r, false)
 		return
 	draw_rect(r.grow(-3.0), COL_BLOCKED)
 
@@ -392,14 +504,17 @@ func _draw_road(rect: Rect2, mask: int, color: Color) -> void:
 	draw_circle(center, w * 0.5, color)
 
 
-const HUB_TEX := {"start": "hubs/village.png", "goal": "hubs/city.png", "poi": "hubs/market.png", "oasis": "town/kuyu_3.png"}
+const HUB_TEX := {"start": "hubs/village.png", "goal": "hubs/city.png", "poi": "hubs/market.png", "oasis": "hubs/oasis.png"}
 
 
 func _draw_hub(c: Vector2i, color: Color, kind: String, lit: bool) -> void:
 	var r := cell_rect(c)
 	var center := r.get_center()
 	var t := Art.tex(HUB_TEX[kind])
+	if t == null and kind == "oasis":
+		t = Art.tex("town/kuyu_3.png")
 	if t != null:
+		_contact_shadow(r, 1.15)
 		if lit:
 			# Bağlı hedefin arkasında yumuşak altın parıltı
 			for i in range(4):
@@ -423,7 +538,13 @@ func _draw_tray() -> void:
 		var count := model.tray_count(t)
 		var dragging_this: bool = _drag.get("source") == "tray" and _drag.get("type") == t
 		var shown := count - (1 if dragging_this else 0)
-		draw_rect(r, COL_TRAY if count > 0 else COL_TRAY.darkened(0.4))
+		var slot := StyleBoxFlat.new()
+		slot.bg_color = Color("#5a3b24") if count > 0 else Color("#3a2a1e")
+		slot.border_color = Color("#3a2318")
+		slot.set_border_width_all(4)
+		slot.border_width_bottom = 9
+		slot.set_corner_radius_all(26)
+		draw_style_box(slot, r)
 		var icon_size := minf(r.size.y * 0.7, r.size.x * 0.5)
 		var icon := Rect2(r.position + Vector2(r.size.x * 0.08, (r.size.y - icon_size) / 2.0), Vector2(icon_size, icon_size))
 		var mod := Color.WHITE if shown > 0 else Color(0.45, 0.42, 0.4)

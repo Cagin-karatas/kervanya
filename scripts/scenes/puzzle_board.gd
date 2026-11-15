@@ -23,7 +23,7 @@ func _ready() -> void:
 	level = GameState.test_level if _is_test else GameState.levels[level_index]
 	model = BoardModel.new(level)
 
-	var box := UiKit.build_screen(self, 20)
+	var box := UiKit.build_screen(self, 20, "puzzle")
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 16)
 	var back := UiKit.button(tr("BACK"), _on_back, 100)

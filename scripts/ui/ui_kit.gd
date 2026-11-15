@@ -10,13 +10,9 @@ const ACCENT := Color("#e0a93b")
 
 
 ## Arka plan + güvenli alan kenar boşlukları + dikey kutu kurar, kutuyu döndürür.
-static func build_screen(root: Control, separation: int = 24) -> VBoxContainer:
+static func build_screen(root: Control, separation: int = 24, backdrop: String = "") -> VBoxContainer:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = BG
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(bg)
+	root.add_child(Backdrop.new(backdrop))
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var safe := safe_margins(root)

@@ -61,6 +61,8 @@ def save(im, rel):
 
 
 def sprite(name, rel, size, do_trim=True):
+    if not has(name):
+        return
     im = key(load(name))
     if do_trim:
         im = trim(im)
@@ -69,6 +71,8 @@ def sprite(name, rel, size, do_trim=True):
 
 def strip_parts(name, prefix, size=256):
     """Dikey şerit karosundan üst yarım şerit ve orta disk üretir."""
+    if not has(name):
+        return
     im = key(load(name))
     w, h = im.size
     half = im.crop((0, 0, w, h // 2))
@@ -89,6 +93,66 @@ def strip_parts(name, prefix, size=256):
     save(disk.resize((max(1, round(disk.width * s)), max(1, round(disk.height * s))), Image.LANCZOS),
          f"tiles/{prefix}_center.png")
     print(f"   {prefix}: şerit genişliği = {2 * radius / w:.2f} × kare")
+
+
+def has(name):
+    return os.path.exists(os.path.join(SRC, name))
+
+
+def texture(name, rel, size):
+    """Kesintisiz zemin dokusu: macenta yok, yalnız küçültülür."""
+    save(load(name).resize((size, size), Image.LANCZOS), rel)
+
+
+def scene(name, rel):
+    """Dikey sahne arka planı: 1080x1920'ye kırpılarak sığdırılır (yatay gelirse ortası alınır)."""
+    im = load(name)
+    tw, th = 1080, 1920
+    s = max(tw / im.width, th / im.height)
+    im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
+    x0, y0 = (im.width - tw) // 2, (im.height - th) // 2
+    save(im.crop((x0, y0, x0 + tw, y0 + th)), rel)
+    if im.width / im.height > 1.0:
+        print(f"   UYARI: {name} yatay gelmiş; ortası kırpıldı, dikey yeniden üretilmeli")
+
+
+def v2():
+    """Görsel v2 paketi (kervanya-gorsel-v2.md). Yalnız klasörde bulunan dosyalar işlenir."""
+    if has("terrain_sand.png"):
+        texture("terrain_sand.png", "tiles/terrain.png", 768)
+    if has("terrain_deepsand.png"):
+        texture("terrain_deepsand.png", "tiles/terrain_deep.png", 768)
+    if has("journey_ground.png"):
+        texture("journey_ground.png", "journey/ground.png", 512)
+    if has("rock_cluster.png"):
+        sprite("rock_cluster.png", "tiles/rock_obj.png", 256)
+    for n in ["village", "market", "city"]:
+        sprite(f"hub_{n}.png", f"hubs/{n}.png", 256)
+    for lv in [2, 3]:
+        sprite(f"pazar_{lv}.png", f"town/pazar_{lv}.png", 512)
+    if has("hub_oasis.png"):
+        sprite("hub_oasis.png", "hubs/oasis.png", 256)
+    if has("board_frame.png"):
+        save(key(load("board_frame.png")).resize((512, 512), Image.LANCZOS), "ui/board_frame.png")
+    for n in ["menu", "puzzle", "town"]:
+        if has(f"bg_{n}.png"):
+            scene(f"bg_{n}.png", f"ui/bg_{n}.png")
+    if has("camel_top.png"):
+        sprite("camel_top.png", "caravan/camel_top.png", 256)
+    if has("camel_top_walk.png"):
+        sprite("camel_top_walk.png", "caravan/camel_top_walk.png", 256)
+    for src, dst in [("obstacle_boulder.png", "obstacle_rock.png"), ("obstacle_whirlwind.png", "obstacle_sandstorm.png"),
+                     ("obstacle_cactus.png", "obstacle_cactus.png")]:
+        if has(src):
+            sprite(src, f"journey/{dst}", 256)
+    if has("pickup_water.png"):
+        sprite("pickup_water.png", "journey/water.png", 128)
+    if has("pickup_goods.png"):
+        sprite("pickup_goods.png", "journey/rare.png", 128)
+    if has("city_gate_top.png"):
+        sprite("city_gate_top.png", "journey/city_gate.png", 768)
+    if has("palm.png"):
+        sprite("palm.png", "journey/palm.png", 256)
 
 
 def main():
@@ -127,4 +191,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if has("tile_ground.png"):
+        main()   # ilk paket (v1) klasördeyse onu da işle
+    v2()
