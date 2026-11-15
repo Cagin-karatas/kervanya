@@ -8,3 +8,6 @@ export_credentials.cfg
 build/
 # macOS
 .DS_Store
+
+# AI görsel ham dosyaları (tools/import_art.py girdisi)
+assets/incoming/

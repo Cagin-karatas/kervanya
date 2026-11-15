@@ -55,9 +55,45 @@ static func button(text: String, on_pressed: Callable, min_height: int = 120) ->
 	b.custom_minimum_size = Vector2(0, min_height)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.add_theme_font_size_override("font_size", 44)
+	style_button(b)
 	b.pressed.connect(_tap_sound)
 	b.pressed.connect(on_pressed)
 	return b
+
+
+const BTN := Color("#c8653a")
+const BTN_EDGE := Color("#4a2a1a")
+
+
+static func _box(bg: Color, bottom: int) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = BTN_EDGE
+	sb.set_border_width_all(4)
+	sb.border_width_bottom = bottom
+	sb.set_corner_radius_all(26)
+	sb.content_margin_left = 18
+	sb.content_margin_right = 18
+	sb.shadow_color = Color(0, 0, 0, 0.25)
+	sb.shadow_size = 4
+	sb.shadow_offset = Vector2(0, 4)
+	return sb
+
+
+## Görsel paketle uyumlu buton: kiremit renkli, koyu kahve kenarlı, basılınca "iner".
+static func style_button(b: Button) -> void:
+	b.add_theme_stylebox_override("normal", _box(BTN, 10))
+	b.add_theme_stylebox_override("hover", _box(BTN.lightened(0.08), 10))
+	b.add_theme_stylebox_override("pressed", _box(BTN.darkened(0.15), 4))
+	b.add_theme_stylebox_override("hover_pressed", _box(BTN.darkened(0.15), 4))
+	b.add_theme_stylebox_override("disabled", _box(Color("#5d554d"), 6))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.add_theme_color_override("font_color", Color("#fff6e6"))
+	b.add_theme_color_override("font_hover_color", Color.WHITE)
+	b.add_theme_color_override("font_pressed_color", Color("#ffe9c9"))
+	b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.45))
+	b.add_theme_color_override("font_outline_color", Color(0.25, 0.12, 0.06, 0.8))
+	b.add_theme_constant_override("outline_size", 6)
 
 
 static func _tap_sound() -> void:

@@ -35,6 +35,11 @@ func _draw() -> void:
 	var c := size / 2.0
 	var grow := 1.0 + pulse * 0.12
 	draw_set_transform(c, 0.0, Vector2(grow, grow))
+	var t := Art.tex("town/%s_%d.png" % [building_id, clampi(level, 0, 3)])
+	if t != null:
+		Art.draw_fit(self, t, Rect2(-size / 2.0, size), 1.0)
+		draw_set_transform(Vector2.ZERO)
+		return
 	# Zemin: yassı elips
 	var ground := PackedVector2Array()
 	for i in range(32):

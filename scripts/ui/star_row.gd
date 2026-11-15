@@ -21,6 +21,11 @@ func _draw() -> void:
 	var start_x := (size.x - gap * 2.0) / 2.0
 	for i in range(3):
 		var center := Vector2(start_x + gap * i, size.y / 2.0)
+		var t := Art.tex("ui/star_full.png" if i < stars else "ui/star_empty.png")
+		if t != null:
+			Art.draw_fit(self, t, Rect2(center - Vector2(star_size, star_size) * 0.55, Vector2(star_size, star_size) * 1.1),
+					1.0, Color.WHITE if i < stars else Color(1, 1, 1, 0.55))
+			continue
 		var col := UiKit.ACCENT if i < stars else Color(1, 1, 1, 0.18)
 		draw_colored_polygon(_star_points(center, star_size * 0.5, star_size * 0.22), col)
 

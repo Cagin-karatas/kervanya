@@ -15,6 +15,15 @@ var _dragged := false
 
 func _ready() -> void:
 	var box := UiKit.build_screen(self, 32)
+	var logo_tex := Art.tex("ui/logo.png")
+	if logo_tex != null:
+		var logo := TextureRect.new()
+		logo.texture = logo_tex
+		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		logo.custom_minimum_size = Vector2(0, 220)
+		logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(logo)
 	var title := UiKit.label("KERVANYA", 88, UiKit.ACCENT)
 	# Gizli test raporu girişi: başlığa 3 saniye içinde 5 kez dokun.
 	if ProjectSettings.get_setting("kervanya/test_tools", false):

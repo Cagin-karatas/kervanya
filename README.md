@@ -123,6 +123,19 @@ Tek seferlik ayar: GitHub'da repo → **Settings → Pages → Source: GitHub Ac
 Yerelde denemek için: Project → Export → **Web** → `build/web/index.html`, sonra
 `cd build/web && python3 -m http.server` ve tarayıcıda `localhost:8000`.
 
+## Görseller
+
+Oyun görselleri `assets/art/` altında. AI ile üretilen ham PNG'ler (macenta arka planlı)
+`assets/incoming/` klasörüne konur (git'e girmez), sonra:
+
+```bash
+python3 tools/import_art.py assets/incoming    # Pillow + numpy gerekir
+```
+
+Betik macentayı saydam yapar, kırpar, küçültür; yol ve nehir için "yarım şerit + orta disk"
+parçaları üretir. Oyun bu parçaları döndürerek her yol/nehir şeklini tutarlı çizer.
+Görsel üretim promptları: Proje dokümanı `kervanya-gorsel-prompt.md`.
+
 ## iPhone'da deneme: TestFlight
 
 Export ayarı (`iOS`) hazır: paket `com.caginkaratas.kervanya`, yalnız iPhone, dikey, otomatik imza,

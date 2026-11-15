@@ -225,6 +225,10 @@ func _reject_reason(type: int, target: Vector2i) -> String:
 
 # ---------------------------------------------------------------- çizim
 
+const MOD_UNLIT := Color(0.74, 0.7, 0.66)
+const MOD_HINT := Color(0.65, 0.85, 1.0, 0.55)
+
+
 func _draw() -> void:
 	if model == null:
 		return
@@ -233,34 +237,36 @@ func _draw() -> void:
 	draw_rect(board.grow(10.0), COL_BOARD)
 	var connected := model.reachable()
 	var drag_from: Vector2i = _drag.get("cell", Vector2i(-1, -1)) if _drag.get("source") == "board" else Vector2i(-1, -1)
+	var ground := Art.tex("tiles/ground.png")
 
 	for y in range(lvl.grid_height):
 		for x in range(lvl.grid_width):
 			var c := Vector2i(x, y)
-			var r := cell_rect(c).grow(-3.0)
+			var r := cell_rect(c)
+			if ground != null:
+				# Kum zemin; satranç deseni çok hafif bir tonla korunur, kare sınırları ince çizgiyle.
+				draw_texture_rect(ground, r, false, Color.WHITE if (x + y) % 2 == 0 else Color(0.96, 0.94, 0.9))
+				draw_rect(r, Color(0.36, 0.27, 0.18, 0.18), false, 2.0)
+			else:
+				draw_rect(r.grow(-3.0), COL_CELL if (x + y) % 2 == 0 else COL_CELL_ALT)
 			if model.is_blocked(c):
-				draw_rect(r, COL_BLOCKED)
-				var k := r.grow(-r.size.x * 0.3)
-				draw_line(k.position, k.end, Color(0, 0, 0, 0.25), 6.0)
-				draw_line(Vector2(k.end.x, k.position.y), Vector2(k.position.x, k.end.y), Color(0, 0, 0, 0.25), 6.0)
+				_draw_blocked(r)
 			elif model.is_river(c):
 				_draw_water(c, r)
-			else:
-				draw_rect(r, COL_CELL if (x + y) % 2 == 0 else COL_CELL_ALT)
 
 	if show_hint:
 		for h in hint:
 			var hc: Vector2i = h["cell"]
 			var placed_ok: bool = model.has_tile(hc) and model.cell_mask(hc) == TileDefs.mask_of(h["type"], h["rot"])
 			if not placed_ok:
-				_draw_road(cell_rect(hc), TileDefs.mask_of(h["type"], h["rot"]), COL_HINT)
+				_draw_tile(cell_rect(hc), h["type"], TileDefs.mask_of(h["type"], h["rot"]), MOD_HINT)
 
 	for c in model.tiles:
 		if c == drag_from:
 			continue
 		var t: Dictionary = model.tiles[c]
 		_draw_tile(cell_rect(c), t["type"], TileDefs.mask_of(t["type"], t["rot"]),
-				COL_ROAD_ON if connected.has(c) else COL_ROAD)
+				Color.WHITE if connected.has(c) else MOD_UNLIT)
 
 	_draw_hub(lvl.start_cell, COL_START, "start", true)
 	_draw_hub(lvl.goal_cell, COL_GOAL, "goal", connected.has(lvl.goal_cell))
@@ -286,53 +292,62 @@ func _draw() -> void:
 			if ok:
 				ghost_rot = model.best_rotation(_drag["type"], target, drag_from)
 		var ghost := Rect2(gpos - Vector2(_cell, _cell) * 0.5, Vector2(_cell, _cell))
-		draw_rect(ghost.grow(-6.0), Color(1, 1, 1, 0.35))
-		_draw_tile(ghost, _drag["type"], TileDefs.mask_of(_drag["type"], ghost_rot), COL_ROAD)
+		draw_rect(ghost.grow(-6.0), Color(1, 1, 1, 0.3))
+		_draw_tile(ghost, _drag["type"], TileDefs.mask_of(_drag["type"], ghost_rot), Color(1, 1, 1, 0.92))
 
 
-## Nehir karesi: su ve hafif dalgalar. Kıyı tarafları (nehir olmayan komşu) koyu çizgiyle belirtilir.
-func _draw_water(c: Vector2i, r: Rect2) -> void:
-	draw_rect(r, COL_WATER)
-	var t := Time.get_ticks_msec() / 900.0
-	for i in range(3):
-		var y := r.position.y + r.size.y * (0.25 + 0.25 * i)
-		var pts := PackedVector2Array()
-		for k in range(9):
-			var fx := float(k) / 8.0
-			pts.append(Vector2(r.position.x + r.size.x * (0.12 + 0.76 * fx),
-					y + sin(fx * TAU + t + i + c.x * 0.7 + c.y) * r.size.y * 0.035))
-		draw_polyline(pts, Color(1, 1, 1, 0.35), maxf(2.0, r.size.x * 0.03))
-	for d in TileDefs.DIRS:
-		var n: Vector2i = c + TileDefs.dir_offset(d)
-		if model.in_bounds(n) and not model.is_river(n):
-			var o := Vector2(TileDefs.dir_offset(d))
-			var center := r.get_center() + o * r.size.x * 0.5
-			var side := Vector2(-o.y, o.x) * r.size.x * 0.5
-			draw_line(center - side, center + side, COL_WATER_DARK, maxf(3.0, r.size.x * 0.05))
-
-
-## Parça çizimi: köprü tahta kalaslı, diğerleri yol.
-func _draw_tile(rect: Rect2, type: int, mask: int, color: Color) -> void:
-	if type != TileDefs.Type.BRIDGE:
-		_draw_road(rect, mask, color)
+func _draw_blocked(r: Rect2) -> void:
+	var rock := Art.tex("tiles/rock.png")
+	if rock != null:
+		draw_texture_rect(rock, r, false)
 		return
-	var along := Vector2(0, 1) if mask & TileDefs.N else Vector2(1, 0)
-	var across := Vector2(along.y, along.x)
-	var center := rect.get_center()
-	var half := rect.size.x * 0.5
-	var width := rect.size.x * 0.36
-	var planks := 5
-	for i in range(planks):
-		var f := (float(i) + 0.5) / planks * 2.0 - 1.0
-		var pc := center + along * f * half * 0.92
-		var a := pc - across * width
-		var b := pc + across * width
-		draw_line(a, b, COL_PLANK, rect.size.x * 0.15)
-		draw_line(a + along * rect.size.x * 0.07, b + along * rect.size.x * 0.07, COL_PLANK_DARK, 2.0)
-	# Korkuluklar; yol rengi bağlantıyı gösterir.
-	for s in [-1.0, 1.0]:
-		var off: Vector2 = across * width * s
-		draw_line(center - along * half + off, center + along * half + off, color, rect.size.x * 0.06)
+	draw_rect(r.grow(-3.0), COL_BLOCKED)
+
+
+## Nehir karesi: komşu nehir kareleri yönünde su şeritleri. Tahta kenarındaki uçlar
+## nehir tahtanın dışına akıyormuş gibi kenara kadar uzatılır.
+func river_mask(c: Vector2i) -> int:
+	var m := 0
+	for d in TileDefs.DIRS:
+		if model.is_river(c + TileDefs.dir_offset(d)):
+			m |= d
+	var links := 0
+	for d in TileDefs.DIRS:
+		if m & d:
+			links += 1
+	if links < 2:
+		for d in TileDefs.DIRS:
+			if not model.in_bounds(c + TileDefs.dir_offset(d)) and (links == 0 or m & TileDefs.opposite(d)):
+				m |= d
+				links += 1
+				if links >= 2:
+					break
+	if links < 2:
+		for d in TileDefs.DIRS:
+			if not model.in_bounds(c + TileDefs.dir_offset(d)):
+				m |= d
+				break
+	return m
+
+
+func _draw_water(c: Vector2i, r: Rect2) -> void:
+	if Art.draw_strip(self, "water", r, river_mask(c)):
+		return
+	draw_rect(r.grow(-3.0), COL_WATER)
+
+
+## Parça çizimi. modulate: bağlı (beyaz), bağlı değil (soluk), ipucu/gölge (yarı saydam).
+func _draw_tile(rect: Rect2, type: int, mask: int, modulate: Color) -> void:
+	if type == TileDefs.Type.BRIDGE:
+		var bridge := Art.tex("tiles/bridge.png")
+		if bridge != null:
+			var angle := 0.0 if mask & TileDefs.N else PI / 2.0
+			# Kalaslar suyun tamamını örtsün diye köprü enine biraz genişletilir.
+			Art.draw_rotated(self, bridge, rect.get_center(), Vector2(rect.size.x * 1.45, rect.size.y), angle, modulate)
+			return
+	if Art.draw_strip(self, "road", rect, mask, modulate):
+		return
+	_draw_road(rect, mask, COL_ROAD_ON if modulate == Color.WHITE else COL_ROAD)
 
 
 func _draw_road(rect: Rect2, mask: int, color: Color) -> void:
@@ -345,30 +360,32 @@ func _draw_road(rect: Rect2, mask: int, color: Color) -> void:
 	draw_circle(center, w * 0.5, color)
 
 
+const HUB_TEX := {"start": "hubs/village.png", "goal": "hubs/city.png", "poi": "hubs/market.png"}
+
+
 func _draw_hub(c: Vector2i, color: Color, kind: String, lit: bool) -> void:
 	var r := cell_rect(c)
 	var center := r.get_center()
+	var t := Art.tex(HUB_TEX[kind])
+	if t != null:
+		if lit:
+			# Bağlı hedefin arkasında yumuşak altın parıltı
+			for i in range(4):
+				draw_circle(center, r.size.x * (0.62 - i * 0.07), Color(1.0, 0.82, 0.35, 0.1))
+		Art.draw_fit(self, t, r, 1.08, Color.WHITE if lit else Color(0.78, 0.74, 0.7))
+		# Renk kodu (renk körü dostu şekille birlikte): küçük işaret rozet
+		var badge := center + Vector2(r.size.x * 0.34, -r.size.y * 0.34)
+		draw_circle(badge, r.size.x * 0.11, Color(0.17, 0.15, 0.13))
+		draw_circle(badge, r.size.x * 0.085, color)
+		return
 	var rad := r.size.x * 0.36
 	var col := color if lit else color.darkened(0.35)
-	match kind:
-		"start":
-			draw_circle(center, rad, col)
-			draw_circle(center, rad * 0.45, Color.WHITE)
-		"goal":
-			draw_circle(center, rad, col)
-			var f := rad * 0.5
-			draw_line(center + Vector2(-f * 0.6, f), center + Vector2(-f * 0.6, -f), Color.WHITE, 5.0)
-			draw_colored_polygon(PackedVector2Array([
-				center + Vector2(-f * 0.6, -f), center + Vector2(f, -f * 0.5), center + Vector2(-f * 0.6, 0)]), Color.WHITE)
-		"poi":
-			draw_colored_polygon(PackedVector2Array([
-				center + Vector2(0, -rad), center + Vector2(rad, 0),
-				center + Vector2(0, rad), center + Vector2(-rad, 0)]), col)
-			draw_circle(center, rad * 0.3, Color.WHITE)
+	draw_circle(center, rad, col)
 
 
 func _draw_tray() -> void:
 	var font := get_theme_default_font()
+	var ground := Art.tex("tiles/ground.png")
 	for t in _slot_rects:
 		var r: Rect2 = _slot_rects[t]
 		var count := model.tray_count(t)
@@ -377,9 +394,14 @@ func _draw_tray() -> void:
 		draw_rect(r, COL_TRAY if count > 0 else COL_TRAY.darkened(0.4))
 		var icon_size := minf(r.size.y * 0.7, r.size.x * 0.5)
 		var icon := Rect2(r.position + Vector2(r.size.x * 0.08, (r.size.y - icon_size) / 2.0), Vector2(icon_size, icon_size))
-		var bg := COL_WATER if t == TileDefs.Type.BRIDGE else COL_CELL
-		draw_rect(icon, bg if shown > 0 else bg.darkened(0.5))
-		_draw_tile(icon, t, TileDefs.mask_of(t, 0), COL_ROAD if shown > 0 else COL_ROAD.darkened(0.5))
+		var mod := Color.WHITE if shown > 0 else Color(0.45, 0.42, 0.4)
+		if ground != null:
+			draw_texture_rect(ground, icon, false, mod)
+		else:
+			draw_rect(icon, COL_CELL if shown > 0 else COL_CELL.darkened(0.5))
+		if t == TileDefs.Type.BRIDGE:
+			Art.draw_strip(self, "water", icon, TileDefs.E | TileDefs.W, mod)
+		_draw_tile(icon, t, TileDefs.mask_of(t, 0), mod)
 		var text_pos := Vector2(icon.end.x + 20.0, r.get_center().y + 22.0)
 		draw_string(font, text_pos, "× %d" % shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 64,
 				UiKit.TEXT if shown > 0 else UiKit.MUTED)
@@ -456,7 +478,7 @@ func _draw_tutorial() -> void:
 			var alpha := clampf(minf(t / 0.1, (1.0 - t) / 0.15), 0.0, 1.0)
 			var r := Rect2(pos - Vector2(_cell, _cell) * 0.45, Vector2(_cell, _cell) * 0.9)
 			draw_rect(r, Color(1, 1, 1, 0.3 * alpha))
-			_draw_tile(r, step["type"], TileDefs.mask_of(step["type"], step["rot"]), Color(COL_ROAD_ON, 0.8 * alpha))
+			_draw_tile(r, step["type"], TileDefs.mask_of(step["type"], step["rot"]), Color(1, 1, 1, 0.85 * alpha))
 			# Parmak: parçanın biraz altında içi boş daire
 			var finger := pos + Vector2(_cell * 0.25, _cell * 0.45)
 			draw_circle(finger, _cell * 0.16, Color(1, 1, 1, 0.55 * alpha))
