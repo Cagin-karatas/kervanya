@@ -571,28 +571,33 @@ func through_journey(play: bool) -> bool:
 		return false
 	var j: Node = current_scene
 	if play:
+		# Parmak basılı tutulup kervan otomatik pilotun seçtiği noktaya sürüklenir (gerçek dokunma olayları).
+		var pilot = load("res://tests/run_tests.gd")
 		var shot_taken := false
 		var guard := 0
-		var swipes := 0
-		while is_instance_valid(j) and current_scene == j and not j.model.finished and guard < 4000:
+		var view: Control = j.view
+		var held := false
+		while is_instance_valid(j) and current_scene == j and not j.model.finished and guard < 6000:
 			var m: JourneyModel = j.model
-			for it in m.items:
-				if it["done"] or it["kind"] != "rock":
-					continue
-				if it["y"] - m.distance < 1.3 and it["lane"] == m.lane:
-					var dir := 1 if m.lane < JourneyModel.LANES - 1 else -1
-					var c: Vector2 = j.view.get_global_transform() * (j.view.size / 2.0)
-					await drag_path(c, c + Vector2(dir * 220, 0), true, 4)
-					swipes += 1
-				break
-			if not shot_taken and is_instance_valid(j) and j.model.progress() > 0.4:
+			var sp: Vector2 = view.get_global_transform() * view.to_screen(pilot.autopilot(m))
+			if not held:
+				await touch(sp, true)
+				held = true
+			else:
+				var ev := InputEventScreenDrag.new()
+				ev.index = 0
+				ev.position = to_window(sp)
+				Input.parse_input_event(ev)
+			if not shot_taken and is_instance_valid(j) and j.model.progress() > 0.35:
 				await shot("12_yolculuk")
 				shot_taken = true
 			await process_frame
 			guard += 1
+		if held:
+			await touch(Vector2(10, 10), false)
 		var res: Dictionary = gs().last_result.get("journey", {})
-		notes.append("yolculuk: %s, kaydırma: %d" % [JSON.stringify(res), swipes])
-		check(res.get("hits", 99) == 0 and res.get("completed", false), "yolculuk kaydırmalarla çarpmadan bitti")
+		notes.append("yolculuk: %s" % JSON.stringify(res))
+		check(res.get("completed", false) and int(res.get("hits", 99)) <= 2, "yolculuk parmakla sürülerek kapıya varıldı")
 	else:
 		await tap_button(t("SKIP"))
 	return await wait_scene("ResultScreen", 400)
@@ -850,8 +855,7 @@ func run_audio() -> void:
 	await frames(10)
 	check(am.current_music == "town" and am.is_music_playing(), "menüde kasaba müziği çalıyor")
 	am.played_log.clear()
-	await tap_button("1")
-	await wait_scene("PuzzleBoard")
+	await open_level_from_menu(1)
 	await frames(5)
 	check(am.played_log.has("ui_tap"), "butona dokununca tık sesi")
 	check(am.current_music == "puzzle_world1", "bulmacada fasıl müziği")
@@ -866,8 +870,10 @@ func run_audio() -> void:
 	await frames(5)
 	check(am.current_music == "journey", "yolculuk müziği")
 	var c: Vector2 = current_scene.view.get_global_transform() * (current_scene.view.size / 2.0)
-	await drag_path(c, c + Vector2(220, 0), true, 4)
-	check(am.played_log.has("journey_swipe"), "kaydırma sesi")
+	await drag_path(c, c + Vector2(220, -200), false, 4)
+	check(current_scene.model.has_target(), "parmak basılıyken kervanın hedefi var")
+	await touch(c + Vector2(220, -200), false)
+	check(not current_scene.model.has_target(), "parmak kalkınca hedef bırakıldı")
 	await tap_button(t("SKIP"))
 	await wait_scene("ResultScreen")
 	await create_timer(1.0).timeout

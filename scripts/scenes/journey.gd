@@ -1,11 +1,12 @@
 extends Control
-## Yolculuk ekranı: bulmaca kazanıldıktan sonra kısa kervan yolculuğu, sonra sonuç ekranı.
+## Yolculuk ekranı: bulmaca kazanıldıktan sonra serbest haritada kısa kervan yolculuğu, sonra sonuç ekranı.
 
 const END_DELAY := 1.2
 
 var model: JourneyModel
 var view: JourneyView
 var progress: ProgressBar
+var water_bar: ProgressBar
 var hits_label: Label
 var bonus_label: Label
 var info_label: Label
@@ -41,6 +42,19 @@ func _ready() -> void:
 	progress.custom_minimum_size.y = 24
 	box.add_child(progress)
 
+	water_bar = ProgressBar.new()
+	water_bar.show_percentage = false
+	water_bar.custom_minimum_size.y = 20
+	var wfill := StyleBoxFlat.new()
+	wfill.bg_color = Color("#4f9fd6")
+	wfill.set_corner_radius_all(8)
+	water_bar.add_theme_stylebox_override("fill", wfill)
+	var wbg := StyleBoxFlat.new()
+	wbg.bg_color = Color(0, 0, 0, 0.35)
+	wbg.set_corner_radius_all(8)
+	water_bar.add_theme_stylebox_override("background", wbg)
+	box.add_child(water_bar)
+
 	var stats := HBoxContainer.new()
 	hits_label = UiKit.label("", 36, UiKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	hits_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -53,12 +67,6 @@ func _ready() -> void:
 	view = JourneyView.new()
 	view.model = model
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	view.swiped.connect(func(dir: int) -> void:
-		model.move(dir)
-		AudioManager.play_sfx("journey_swipe", 0.08))
-	view.tapped.connect(func() -> void:
-		model.boost()
-		AudioManager.play_sfx("journey_boost"))
 	box.add_child(view)
 
 	info_label = UiKit.label(tr("JOURNEY_HELP"), 32, UiKit.MUTED)
@@ -77,8 +85,10 @@ func _process(delta: float) -> void:
 		match e["type"]:
 			"coin":
 				AudioManager.play_sfx("journey_coin", 0.05)
-			"rare":
+			"goods":
 				AudioManager.play_sfx("journey_rare")
+			"water", "oasis":
+				AudioManager.play_sfx("journey_boost")
 			"hit":
 				AudioManager.play_sfx("journey_hit")
 				AudioManager.vibrate(60)
@@ -92,7 +102,9 @@ func _process(delta: float) -> void:
 
 func _refresh() -> void:
 	progress.value = model.progress()
-	hits_label.text = tr("JOURNEY_HITS") % [model.hits, model.max_hits]
+	water_bar.max_value = model.water_max
+	water_bar.value = model.water
+	hits_label.text = tr("JOURNEY_CAMELS") % [model.camels, model.hits, model.max_hits]
 	bonus_label.text = tr("JOURNEY_BONUS") % (model.bonuses + model.rare)
 
 

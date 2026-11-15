@@ -419,50 +419,84 @@ func test_sequence_rules() -> void:
 	check(" ".join(LevelBaker.check_sequence([hard_a, hard_b])).contains("iki zor"), "arka arkaya zor bölüm yakalandı")
 
 
-## Rakip taşlardan önceden kaçan "mükemmel oyuncu".
-func _dodge(m: JourneyModel) -> void:
-	for it in m.items:
-		if it["done"] or it["kind"] != "rock":
-			continue
-		if it["y"] - m.distance < 1.0 and it["lane"] == m.lane:
-			m.move(1 if m.lane < JourneyModel.LANES - 1 else -1)
-		return
-
-
 func test_journey_model() -> void:
 	var a := JourneyModel.new(123, 8, "medium")
 	var b := JourneyModel.new(123, 8, "medium")
-	check(JSON.stringify(a.items) == JSON.stringify(b.items), "aynı seed aynı yol")
-	check(JSON.stringify(a.items) != JSON.stringify(JourneyModel.new(124, 8, "medium").items), "farklı seed farklı yol")
-	check(is_equal_approx(a.duration, 14.4), "süre rota uzunluğundan: %s" % a.duration)
-	check(JourneyModel.new(1, 100, "easy").duration == 22.0 and JourneyModel.new(1, 0, "easy").duration == 10.0, "süre sınırları")
-	# Her sırada tek nesne: her an en az iki şerit açık
-	var ys := {}
+	check(JSON.stringify(a.items) == JSON.stringify(b.items), "aynı seed aynı harita")
+	check(JSON.stringify(a.items) != JSON.stringify(JourneyModel.new(124, 8, "medium").items), "farklı seed farklı harita")
+	check(JourneyModel.new(1, 100).height == 3600.0 and JourneyModel.new(1, 0).height == 2600.0, "harita boyu sınırları")
+	var oases := 0
 	for it in a.items:
-		check(not ys.has(it["y"]), "aynı hizada iki nesne yok")
-		ys[it["y"]] = true
-	# Hiç hareket etmeyen oyuncu çarpar; en fazla 3 çarpmada biter
-	var idle := JourneyModel.new(7, 10, "hard")
-	while not idle.finished:
-		idle.step(1.0 / 60.0)
-	check(idle.hits > 0 and idle.hits <= idle.max_hits, "hareketsiz oyuncu çarpar (%d)" % idle.hits)
-	# Mükemmel oyuncu hiç çarpmaz ve süre dolunca biter
-	for diff in ["easy", "medium", "hard"]:
-		var m := JourneyModel.new(99, 10, diff)
-		while not m.finished:
-			_dodge(m)
-			m.step(1.0 / 60.0)
-		check(m.hits == 0 and m.result()["completed"], "%s: kaçan oyuncu çarpmadan bitirir (çarpma %d)" % [diff, m.hits])
-		check(absf(m.t - m.duration) < 0.05, "%s: süre doldu" % diff)
-	# Hızlanma daha çok yol aldırır
-	var slow := JourneyModel.new(5, 10, "easy")
-	var fast := JourneyModel.new(5, 10, "easy")
+		if it["kind"] == "oasis":
+			oases += 1
+		check(it["pos"].y > JourneyModel.GATE_Y and it["pos"].y < a.height, "nesne harita içinde")
+		check(it["pos"].distance_to(a.pos) > 200.0, "başlangıçta nesne yok")
+	check(oases == 1, "haritada bir vaha")
+	# Parmağı izler: sağa hedef verilince sağa gider
+	var m := JourneyModel.new(5, 8)
+	var x0 := m.pos.x
+	m.set_target(m.pos + Vector2(400, -50))
+	for i in range(30):
+		m.step(1.0 / 60.0)
+	check(m.pos.x > x0 + 60.0, "kervan hedefe döner (%0.1f)" % (m.pos.x - x0))
+	# Parmak kalkınca yavaşlar ama durmaz
+	m.release()
+	var y0 := m.pos.y
+	for i in range(30):
+		m.step(1.0 / 60.0)
+	check(m.pos.y < y0 - 40.0 and m.current_speed() < m.speed, "parmak kalkınca yavaşça kapıya doğru")
+	# Toplama: altın, mal (+1 deve), su
+	var c := JourneyModel.new(5, 8)
+	c.items.clear()
+	c.items.append({"kind": "coin", "pos": c.pos + Vector2(0, -60), "done": false})
+	c.items.append({"kind": "goods", "pos": c.pos + Vector2(0, -160), "done": false})
+	c.water = 10.0
+	c.items.append({"kind": "water", "pos": c.pos + Vector2(0, -260), "done": false})
+	c.set_target(c.pos + Vector2(0, -2000))
+	for i in range(90):
+		c.step(1.0 / 60.0)
+	check(c.bonuses == 1 and c.rare == 1 and c.camels == JourneyModel.START_CAMELS + 1, "altın ve mal toplandı, deve eklendi")
+	check(c.water > 30.0, "su tulumu suyu artırdı")
+	# Çarpma: kayaya girince deve kaybı, kısa dokunulmazlık, kaya içinden geçilmez
+	var h := JourneyModel.new(5, 8)
+	h.items.clear()
+	var rock := h.pos + Vector2(0, -150)
+	h.items.append({"kind": "rock", "pos": rock, "done": false})
+	h.set_target(h.pos + Vector2(0, -2000))
 	for i in range(60):
-		if i % 30 == 0:
-			fast.boost()
-		slow.step(1.0 / 60.0)
-		fast.step(1.0 / 60.0)
-	check(fast.distance > slow.distance * 1.3, "hızlanma mesafeyi artırır")
+		h.step(1.0 / 60.0)
+		check(h.pos.distance_to(rock) >= JourneyModel.RADIUS["rock"] + JourneyModel.HEAD_R * 0.8 - 0.5, "kaya içine girilmez")
+		if h.hits > 0:
+			break
+	check(h.hits == 1 and h.camels == JourneyModel.START_CAMELS - 1 and h.invulnerable(), "çarpma: deve kaybı ve dokunulmazlık")
+	# Su biter, vaha doldurur
+	var w := JourneyModel.new(5, 8)
+	w.items.clear()
+	w.water = 0.0
+	check(w.current_speed() < w.speed * JourneyModel.IDLE_FACTOR + 0.1, "susuz kervan yavaş")
+	w.items.append({"kind": "oasis", "pos": w.pos, "done": false})
+	w.step(1.0 / 60.0)
+	check(w.water >= w.water_max - 1.0 and w.drinks == 1, "vaha suyu doldurur")
+	# Kuyu toleransı: daha çok su ve çarpma hakkı
+	var k := JourneyModel.new(5, 8, "easy", 2)
+	check(k.max_hits == JourneyModel.MAX_HITS + 2 and k.water_max > JourneyModel.WATER_BASE, "kuyu toleransı")
+	# Otomatik pilot her zorlukta kapıya varır (harita geçilebilir)
+	for diff in ["easy", "medium", "hard"]:
+		for seed in [3, 42, 777]:
+			var ap := JourneyModel.new(seed, 10, diff)
+			var guard := 0
+			while not ap.finished and guard < 60 * 80:
+				ap.set_target(autopilot(ap))
+				ap.step(1.0 / 60.0)
+				guard += 1
+			check(ap.reached_gate and ap.result()["completed"], "%s/%d: otomatik pilot kapıya vardı (çarpma %d, süre %.1f)" % [diff, seed, ap.hits, ap.t])
+			check(ap.hits <= 1, "%s/%d: engeller kaçılabilir (çarpma %d)" % [diff, seed, ap.hits])
+	# Deve dizisi baştan geriye sıralı
+	var d := JourneyModel.new(5, 8)
+	d.set_target(d.pos + Vector2(0, -2000))
+	for i in range(60):
+		d.step(1.0 / 60.0)
+	check(d.camel_at(1)["pos"].y > d.camel_at(0)["pos"].y, "ikinci deve başın arkasında")
 	# Atlama ve ödül
 	var sk := JourneyModel.new(5, 10, "easy")
 	sk.skip()
@@ -472,10 +506,46 @@ func test_journey_model() -> void:
 	gm.bonuses = 3
 	gm.hits = 5
 	check(gm.result()["gold"] == 0, "altın negatife düşmez")
-	# Plan kuralı: bulmaca zorluğu 7+ ise yolculuk en fazla orta
 	var hard_level := LevelData.from_dict({"level_id": "h", "difficulty_score": 8})
 	check(JourneyModel.difficulty_for(hard_level, 50, "hard") == "medium", "zor bulmacada yolculuk en fazla orta")
 	check(JourneyModel.difficulty_for(hard_level, 5) == "easy" and JourneyModel.difficulty_for(hard_level, 15) == "medium", "varsayılan yolculuk zorluğu")
+
+
+## Basit otomatik pilot: kervandan hedefe giden doğru parçası engellere en uzak olan x'i seçer.
+static func autopilot(m: JourneyModel) -> Vector2:
+	var best_t := Vector2(m.pos.x, m.pos.y - 240.0)
+	var best := -1e9
+	var x := 70.0
+	while x <= JourneyModel.WIDTH - 70.0:
+		var tgt := Vector2(x, m.pos.y - 240.0)
+		var score := -absf(x - m.pos.x) * 0.12
+		for it in m.items:
+			if it["done"] and it["kind"] != "oasis":
+				continue
+			var dy: float = m.pos.y - it["pos"].y
+			if dy < -60.0 or dy > 460.0:
+				continue
+			var kind: String = it["kind"]
+			var pts: Array = [it["pos"]]
+			if kind == "whirl":
+				pts = []
+				var k := -1.0
+				while k <= 1.0:
+					pts.append(Vector2(float(it["x0"]) + k * float(it["range"]), it["pos"].y))
+					k += 0.25
+			for p in pts:
+				var d := Geometry2D.get_closest_point_to_segment(p, m.pos, tgt).distance_to(p)
+				if kind in ["rock", "cactus", "whirl"]:
+					var clear: float = JourneyModel.RADIUS[kind] + JourneyModel.HEAD_R + 40.0
+					if d < clear:
+						score -= 800.0 * (1.0 - d / clear) + 200.0
+				elif kind in ["coin", "goods", "water"] and d < 50.0:
+					score += 20.0
+		if score > best:
+			best = score
+			best_t = tgt
+		x += 20.0
+	return best_t
 
 
 func test_economy() -> void:

@@ -20,7 +20,7 @@ HINT_SHOWN,Hint: follow the faint road.,İpucu: soluk yolu takip et.
 NO_MOVES,No moves left,Hamle kalmadı
 TAP_TRAY,"Press and hold a piece, then drag it onto the board.","Parçayı basılı tut ve tahtaya sürükle."
 JOURNEY_TITLE,Journey,Yolculuk
-JOURNEY_HELP,Swipe to change lane · tap to speed up,Şerit değiştirmek için kaydır · hızlanmak için dokun
+JOURNEY_HELP,"Hold and drag: the caravan follows your finger. Collect gold, avoid rocks, reach the gate.","Basılı tut ve sürükle: kervan parmağını izler. Altın topla, kayalardan kaç, kapıya ulaş."
 JOURNEY_HITS,Hits: %d/%d,Çarpma: %d/%d
 JOURNEY_BONUS,Bonus: %d,Bonus: %d
 JOURNEY_DONE,Journey complete!,Yolculuk tamam!
@@ -105,3 +105,4 @@ PRIVACY_ESSENTIAL,Only what's needed,Yalnızca gerekli olanlar
 PRIVACY_CURRENT,Anonymous statistics: %s,Anonim istatistik: %s
 PRIVACY_TURN_OFF,Turn statistics off,İstatistiği kapat
 PRIVACY_TURN_ON,Turn statistics on,İstatistiği aç
+JOURNEY_CAMELS,Camels: %d · Hits: %d/%d,Deve: %d · Çarpma: %d/%d
