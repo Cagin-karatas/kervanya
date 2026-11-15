@@ -1,0 +1,163 @@
+{
+  "level_id": "w1_c3_l047",
+  "content_version": 1,
+  "world_id": 1,
+  "chapter_id": 3,
+  "grid_width": 7,
+  "grid_height": 7,
+  "start_cell": [
+    6,
+    6
+  ],
+  "goal_cell": [
+    0,
+    0
+  ],
+  "blocked_cells": [
+    [
+      6,
+      0
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      5,
+      4
+    ],
+    [
+      0,
+      5
+    ]
+  ],
+  "points_of_interest": [
+    [
+      5,
+      5
+    ],
+    [
+      4,
+      5
+    ]
+  ],
+  "tile_pool": {
+    "straight": 4,
+    "corner": 6
+  },
+  "move_slack": 4,
+  "difficulty_score": 6,
+  "rhythm": "Kavşak ve vaha",
+  "template_id": "combo_08",
+  "tutorial_key": "",
+  "assist_after_fail_count": 3,
+  "seed": 10100,
+  "dune_cells": [
+    [
+      1,
+      0
+    ],
+    [
+      4,
+      1
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      4,
+      3
+    ],
+    [
+      1,
+      4
+    ],
+    [
+      5,
+      6
+    ]
+  ],
+  "oasis_cells": [
+    [
+      4,
+      4
+    ]
+  ],
+  "minimum_solution_moves": 8,
+  "move_limit": 12,
+  "star_thresholds": [
+    10,
+    11
+  ],
+  "solution": [
+    {
+      "cell": [
+        6,
+        5
+      ],
+      "type": "corner",
+      "rot": 2
+    },
+    {
+      "cell": [
+        4,
+        3
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        4,
+        2
+      ],
+      "type": "corner",
+      "rot": 2
+    },
+    {
+      "cell": [
+        3,
+        2
+      ],
+      "type": "corner",
+      "rot": 0
+    },
+    {
+      "cell": [
+        3,
+        1
+      ],
+      "type": "corner",
+      "rot": 2
+    },
+    {
+      "cell": [
+        2,
+        1
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        1,
+        1
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        0,
+        1
+      ],
+      "type": "corner",
+      "rot": 0
+    }
+  ]
+}

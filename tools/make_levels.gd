@@ -36,7 +36,8 @@ func _initialize() -> void:
 				"spare_straight": ls["spare_straight"], "spare_corner": ls["spare_corner"],
 				"junction": ls.get("junction", false), "spare_junction": ls.get("spare_junction", 0),
 				"river": ls.get("river", false), "river_meander": ls.get("river_meander", 0.3),
-				"spare_bridge": ls.get("spare_bridge", 0)})
+				"spare_bridge": ls.get("spare_bridge", 0),
+				"dunes": ls.get("dunes", 0.0), "oases": ls.get("oases", 0)})
 			if not r["ok"]:
 				why["üretilemedi"] += 1
 				continue
@@ -55,6 +56,16 @@ func _initialize() -> void:
 			if ls.get("river", false) and (bridges < int(ls.get("bridges", [1, 9])[0]) or bridges > int(ls.get("bridges", [1, 9])[1])):
 				why["köprü sayısı"] = int(why.get("köprü sayısı", 0)) + 1
 				continue
+			if ls.get("need_oasis", false) and not d.get("oasis_route", false):
+				why["vaha gereksiz"] = int(why.get("vaha gereksiz", 0)) + 1
+				continue
+			if ls.get("need_dune", false):
+				var on_dune := false
+				for p in d["solution"]:
+					on_dune = on_dune or d.get("dune_cells", []).has(p["cell"])
+				if not on_dune:
+					why["kum yok"] = int(why.get("kum yok", 0)) + 1
+					continue
 			if ls.get("need_alternative", false) and not LevelBaker.has_alternative(d):
 				why["alternatif yok"] += 1
 				continue
@@ -85,7 +96,7 @@ func _initialize() -> void:
 		f.store_string(JSON.stringify(LevelBaker.clean_numbers(found), "  ", false) + "\n")
 		f.close()
 		accepted.append(LevelData.from_dict(found))
-		print("Bölüm %d  seed=%d  deneme=%d  min=%d  limit=%d  zorluk=%d %s  pazar=%d  kapalı=%d  nehir=%d  %s" % [
+		print("Bölüm %d  seed=%d  deneme=%d  min=%d  limit=%d  zorluk=%d %s  pazar=%d  kapalı=%d  nehir=%d  kum=%d  vaha=%d  %s" % [
 			n, found["seed"], tries, found["minimum_solution_moves"], found["move_limit"], found["difficulty_score"],
-			LevelBaker.difficulty_components(found), found["points_of_interest"].size(), found["blocked_cells"].size(), found.get("river_cells", []).size(), found["rhythm"]])
+			LevelBaker.difficulty_components(found), found["points_of_interest"].size(), found["blocked_cells"].size(), found.get("river_cells", []).size(), found.get("dune_cells", []).size(), found.get("oasis_cells", []).size(), found["rhythm"]])
 	quit(1 if failed else 0)

@@ -9,6 +9,8 @@ var model: BoardModel
 var canvas: PuzzleCanvas
 var moves_label: Label
 var info_label: Label
+var _last_bonus := 0
+var _continues := 0   # bu denemede reklamla alınan ek hamle sayısı
 var undo_button: Button
 var _ending := false
 var _started_ms := 0
@@ -55,6 +57,8 @@ func _ready() -> void:
 			canvas.tutorial_mode = "junction"
 		"TUT_BRIDGE":
 			canvas.tutorial_mode = "bridge"
+		"TUT_DUNE", "TUT_OASIS":
+			canvas.tutorial_mode = "drag"
 	canvas.board_changed.connect(_on_board_changed)
 	canvas.rejected.connect(_on_rejected)
 	canvas.picked.connect(AudioManager.play_sfx.bind("tile_pick", 0.05))
@@ -122,6 +126,7 @@ func _set_info_default() -> void:
 
 
 func _refresh() -> void:
+	_last_bonus = mini(_last_bonus, model.oasis_bonus())
 	moves_label.text = tr("MOVES_LEFT") % model.moves_left()
 	undo_button.disabled = not model.can_undo()
 	canvas.queue_redraw()
@@ -133,10 +138,42 @@ func _on_board_changed() -> void:
 		return
 	# Geçerli bir hamleden sonra uyarı metni kalkar, bölüm metni geri gelir.
 	_set_info_default()
+	var bonus := model.oasis_bonus()
+	if bonus > _last_bonus:
+		info_label.text = tr("OASIS_REACHED") % LevelData.OASIS_BONUS
+		AudioManager.play_sfx("route_connect")
+		var tw := create_tween()
+		moves_label.modulate = Color(0.5, 1.0, 0.8)
+		tw.tween_property(moves_label, "modulate", Color.WHITE, 0.8)
+	_last_bonus = bonus
 	if model.is_complete():
 		_finish(true)
 	elif model.is_failed():
-		_finish(false)
+		if not _is_test and _continues < RemoteConfig.get_int("ad_continue_per_attempt", 1) \
+				and AdsService.can_offer("continue"):
+			_offer_continue()
+		else:
+			_finish(false)
+
+
+## Hamle bitince: reklam izleyip ek hamleyle devam etme teklifi (plan §9).
+func _offer_continue() -> void:
+	_continues += 1
+	_ending = true
+	canvas.input_locked = true
+	var n := AdsService.extra_moves()
+	AnalyticsService.track("ad_offer", _ev({"placement": "continue"}))
+	var watch := await UiKit.ask(self, tr("AD_CONTINUE_TITLE"), tr("AD_CONTINUE_BODY") % n,
+			tr("AD_WATCH") % n, tr("AD_GIVE_UP"))
+	if watch and await AdsService.show_rewarded("continue"):
+		model.add_moves(n)
+		_ending = false
+		canvas.input_locked = false
+		_refresh()
+		info_label.text = tr("AD_CONTINUE_DONE") % n
+		return
+	_ending = false
+	_finish(false)
 
 
 func _finish(won: bool) -> void:
@@ -154,7 +191,7 @@ func _finish(won: bool) -> void:
 	var result := _ev({"moves_used": model.moves_used, "move_limit": model.move_limit,
 			"duration_ms": _elapsed_ms()})
 	if won:
-		result["stars"] = level.stars_for(model.moves_used)
+		result["stars"] = level.stars_for(model.net_moves())
 		AnalyticsService.track("level_complete", result)
 		if level_index == 2:
 			AnalyticsService.track("tutorial_complete", _ev())
@@ -162,7 +199,7 @@ func _finish(won: bool) -> void:
 		AnalyticsService.track("level_fail", result)
 	await get_tree().create_timer(END_DELAY).timeout
 	if won:
-		GameState.record_win(level_index, model.moves_used)
+		GameState.record_win(level_index, model.net_moves(), model.undo_count)
 		if ProjectSettings.get_setting("kervanya/journey", true):
 			SceneRouter.goto_journey()
 			return
@@ -183,6 +220,8 @@ func _on_rejected(reason: String) -> void:
 		info_label.text = tr("RIVER_NEEDS_BRIDGE")
 	elif reason == "bridge_land":
 		info_label.text = tr("BRIDGE_ON_RIVER")
+	elif reason == "dune_cost":
+		info_label.text = tr("DUNE_COST")
 	elif reason == "tap_tray":
 		info_label.text = tr("TAP_TRAY")
 		return
@@ -207,6 +246,8 @@ func _on_restart() -> void:
 	if not _is_test:
 		AnalyticsService.track("level_restart", _ev({"moves_used": model.moves_used, "duration_ms": _elapsed_ms()}))
 	_started_ms = Time.get_ticks_msec()
+	model.move_limit = level.move_limit
+	_continues = 0
 	model.reset()
 	_set_info_default()
 	_refresh()

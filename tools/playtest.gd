@@ -9,6 +9,7 @@ extends SceneTree
 ##   full     : temiz kayıtla tüm senaryolar (kenar durumları, 10 bölüm, başarısızlık+ipucu, Türkçe)
 ##   persist  : önceki "full" koşusunun kaydı yeni süreçte korunmuş mu
 ##   layout   : bu çözünürlükte menü / bölüm 1 / bölüm 10 yerleşim kontrolü
+##   demo     : ilk açılış gizlilik, günlük görev, reklamla devam, altın x2, kum/vaha, 31-60 dokunuşla
 
 var out_dir := "user://playtest"
 var mode := "full"
@@ -30,6 +31,11 @@ func _initialize() -> void:
 
 func _main() -> void:
 	await frames(3)
+	# Otomatik testte reklam ekranı beklenmez; "demo" dışındaki kiplerde reklam teklifi kapalı.
+	root.get_node("AdsService").instant = true
+	if mode != "demo":
+		root.get_node("RemoteConfig").override("ads_enabled", false)
+		consent()
 	match mode:
 		"full":
 			await run_full()
@@ -49,6 +55,8 @@ func _main() -> void:
 			await run_audio()
 		"bridge":
 			await run_bridge()
+		"demo":
+			await run_demo()
 	print("\nSONUÇ [%s] %d geçti, %d başarısız" % [mode, passed, failed])
 	for n in notes:
 		print("  not: " + n)
@@ -63,6 +71,12 @@ func check(cond: bool, msg: String) -> void:
 	else:
 		failed += 1
 		printerr("  BAŞARISIZ: " + msg)
+
+
+## Gizlilik seçimi yapılmamışsa "istatistiğe izin ver" seçilmiş say (analitik testleri için).
+func consent() -> void:
+	if not gs().privacy_decided():
+		gs().data["privacy_choices"] = {"analytics": true, "version": 1, "time": 0}
 
 
 func frames(n: int = 1) -> void:
@@ -211,6 +225,7 @@ func run_full() -> void:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 	gs().data = sm.load_data()
+	consent()
 	root.get_node("AnalyticsService").clear()
 	change_scene_to_file("res://scenes/level_select.tscn")
 	await wait_scene("LevelSelect")
@@ -716,6 +731,113 @@ func run_bridge() -> void:
 		check(current_scene.model.is_complete(), "bölüm %d dokunuşlarla çözüldü" % (i + 1))
 		if i == gs().level_count() - 1:
 			await shot("b4_bolum_%d" % (i + 1))
+
+
+func run_demo() -> void:
+	var sm = root.get_node("SaveManager")
+	for p in [sm.save_path, sm.backup_path(), sm.tmp_path()]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	gs().data = sm.load_data()
+	gs().data["settings"]["language"] = "tr"
+	gs().apply_language()
+	var ads = root.get_node("AdsService")
+	# 1) İlk açılış: gizlilik ekranı, seçim yapılmadan analitik tutulmaz
+	change_scene_to_file("res://scenes/boot.tscn")
+	check(await wait_scene("Privacy"), "ilk açılışta gizlilik ekranı")
+	check(not root.get_node("AnalyticsService").track("app_open"), "seçimden önce analitik tutulmaz")
+	await shot("d1_gizlilik")
+	await tap_button(t("PRIVACY_ACCEPT"))
+	check(await wait_scene("LevelSelect"), "izin sonrası menü")
+	check(gs().analytics_allowed(), "istatistik izni kaydedildi")
+	await shot("d2_menu_bolgeler")
+	# 2) Günlük görevler ekranı
+	await tap_button(t("QUESTS_TITLE") + "  0/3")
+	check(await wait_scene("Quests"), "görevler ekranı açıldı")
+	await shot("d3_gorevler")
+	var st: Dictionary = gs().quests()
+	check(st["quests"].size() == 3, "bugün 3 görev")
+	# Görevi tamamlanmış yap, ödülü dokunarak al
+	var q0: Dictionary = st["quests"][0]
+	q0["progress"] = q0["target"]
+	change_scene_to_file("res://scenes/quests.tscn")
+	await wait_scene("Quests")
+	await frames(3)
+	var gold0 := int(gs().data["currencies"]["gold"])
+	await tap_button(t("QUEST_CLAIM") % int(q0["reward"]))
+	check(int(gs().data["currencies"]["gold"]) == gold0 + int(q0["reward"]) and q0["claimed"], "görev ödülü alındı")
+	await shot("d4_gorev_alindi")
+	# 3) Reklamla devam: bölüm 2'de hamleleri bitir, teklifi kabul et (+3)
+	gs().data["last_completed_level"] = 60
+	gs().current_level_index = 1
+	change_scene_to_file("res://scenes/puzzle_board.tscn")
+	await wait_scene("PuzzleBoard")
+	var board: Node = current_scene
+	var canvas: PuzzleCanvas = board.canvas
+	var m: BoardModel = board.model
+	var c: Vector2i = board.level.solution[0]["cell"]
+	await drag_path(slot_pos(canvas, board.level.solution[0]["type"]), drop_pos(canvas, c))
+	var guard := 0
+	while m.moves_left() > 0 and guard < 40:
+		await tap(cell_pos(canvas, c))
+		guard += 1
+	await frames(4)
+	check(board.find_child("AskDialog", true, false) != null, "hamle bitince reklam teklifi çıktı")
+	await shot("d5_reklam_teklifi")
+	var limit_before: int = m.move_limit
+	await tap_button(t("AD_WATCH") % ads.extra_moves())
+	await frames(6)
+	check(m.move_limit == limit_before + ads.extra_moves() and not m.is_failed(), "reklamla +3 hamle, oyun sürüyor")
+	check(current_scene == board, "bulmaca ekranında kalındı")
+	# Hamle tekrar biterse ikinci teklif yok (deneme başına 1)
+	guard = 0
+	while m.moves_left() > 0 and guard < 40:
+		await tap(cell_pos(canvas, c))
+		guard += 1
+	check(await wait_scene("ResultScreen"), "ikinci kez bitince sonuç ekranı")
+	# 4) Kum ve vaha öğretimleri ve 31-60 bölümleri dokunuşla
+	for key in ["TUT_DUNE", "TUT_OASIS"]:
+		var idx := -1
+		for i in range(gs().level_count()):
+			if gs().levels[i].tutorial_key == key:
+				idx = i
+		check(idx >= 0, "%s bölümü var" % key)
+		gs().current_level_index = idx
+		change_scene_to_file("res://scenes/puzzle_board.tscn")
+		await wait_scene("PuzzleBoard")
+		await create_timer(0.5).timeout
+		await shot("d6_%s" % key.to_lower())
+	var solved := 0
+	for i in range(30, gs().level_count()):
+		gs().current_level_index = i
+		change_scene_to_file("res://scenes/puzzle_board.tscn")
+		await frames(2)
+		await wait_scene("PuzzleBoard")
+		var b: Node = current_scene
+		await play_solution(b)
+		var ok: bool = b.model.is_complete()
+		check(ok, "bölüm %d dokunuşla çözüldü" % (i + 1))
+		if ok:
+			check(b.level.stars_for(b.model.net_moves()) == 3, "bölüm %d çözümle 3 yıldız" % (i + 1))
+			solved += 1
+		if i == 34 or i == 59:
+			await shot("d7_bolum_%d" % (i + 1))
+	notes.append("31-%d arası %d bölüm dokunuşla çözüldü" % [gs().level_count(), solved])
+	# 5) Yolculuk altını x2 (sonuç ekranında reklam)
+	ads._state().clear()
+	gs().last_result = {"level_index": 0, "won": true, "stars": 3, "moves_used": 5, "move_limit": 9,
+			"gold_puzzle": 10, "gold_bonus_pct": 0, "journey": {"gold": 6, "bonuses": 3, "hits": 0}}
+	change_scene_to_file("res://scenes/result_screen.tscn")
+	await wait_scene("ResultScreen")
+	await frames(3)
+	var g1 := int(gs().data["currencies"]["gold"])
+	await shot("d8_sonuc_x2")
+	await tap_button(t("AD_DOUBLE") % 6)
+	await frames(4)
+	check(int(gs().data["currencies"]["gold"]) == g1 + 6, "yolculuk altını ikiye katlandı")
+	# 6) Kapatma anahtarı: reklam kapalıyken teklif yok
+	root.get_node("RemoteConfig").override("ads_enabled", false)
+	check(not ads.can_offer("continue"), "uzaktan kapatınca reklam teklifi yok")
 
 
 func run_audio() -> void:

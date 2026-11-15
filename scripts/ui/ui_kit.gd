@@ -114,5 +114,60 @@ static func label(text: String, font_size: int = 40, color: Color = TEXT,
 	return l
 
 
+## Ekranın üstünde karartılmış soru penceresi. Evet'e basılırsa true döner (await ile).
+static func ask(parent: Node, title: String, body: String, yes_text: String, no_text: String) -> bool:
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.name = "AskDialog"
+	parent.add_child(root)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.7)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dim)
+	var panel := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = PANEL
+	sb.border_color = ACCENT.darkened(0.3)
+	sb.set_border_width_all(4)
+	sb.set_corner_radius_all(32)
+	sb.set_content_margin_all(40)
+	panel.add_theme_stylebox_override("panel", sb)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	panel.custom_minimum_size = Vector2(860, 0)
+	root.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 28)
+	panel.add_child(box)
+	box.add_child(label(title, 60, ACCENT))
+	box.add_child(label(body, 38, TEXT))
+	var state := {"done": false, "yes": false}
+	box.add_child(button(yes_text, func() -> void:
+		state["done"] = true
+		state["yes"] = true, 130))
+	box.add_child(button(no_text, func() -> void:
+		state["done"] = true, 110))
+	# Panel, içerik boyutu belli olunca ortalanır.
+	await parent.get_tree().process_frame
+	panel.position = (root.size - panel.size) / 2.0
+	while not state["done"]:
+		await parent.get_tree().process_frame
+	root.queue_free()
+	return state["yes"]
+
+
+## Görsel paketten kare bir ikon (TextureRect). Doku yoksa null.
+static func icon(rel: String, px: float) -> TextureRect:
+	var t := Art.tex(rel)
+	if t == null:
+		return null
+	var r := TextureRect.new()
+	r.texture = t
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.custom_minimum_size = Vector2(px, px)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
 static func stars_text(stars: int) -> String:
 	return "★".repeat(stars) + "☆".repeat(3 - stars)

@@ -123,6 +123,15 @@ Tek seferlik ayar: GitHub'da repo → **Settings → Pages → Source: GitHub Ac
 Yerelde denemek için: Project → Export → **Web** → `build/web/index.html`, sonra
 `cd build/web && python3 -m http.server` ve tarayıcıda `localhost:8000`.
 
+## Demo içeriği (v0.3.0, plan Kapı 3)
+
+- **60 bölüm, 5 bölge:** Taş Vadi (1-20), Nehir Boyu (21-30), Kum Denizi (31-40), Vaha Yolu (41-50), Büyük Çarşı (51-60, 7×8).
+- **Derin kum** (31'de öğretilir): kuma parça koymak/taşımak 2 hamle; köşedeki "2" rozeti bunu gösterir.
+- **Vaha** (35'te öğretilir): isteğe bağlı durak; rotaya ilk bağlandığında +3 hamle. Bağlantı sonradan kopsa da bonus kalır; bonusu getiren hamle geri alınırsa gider. Yıldızlar net hamleyle (harcanan − vaha bonusu) hesaplanır.
+- **Günlük görevler:** her gün herkese aynı 3 görev (tarihten), ödül altın. Menüdeki "Günlük görevler" düğmesi.
+- **Ödüllü reklam (test kipi):** hamle bitince "reklam izle, +3 hamle" (deneme başına 1); sonuç ekranında "yolculuk altını ×2". Gerçek reklam yok, 3 saniyelik test ekranı açılır. Günlük sınır, iki reklam arası süre ve kapatma anahtarı `data/remote_config.json`'da; `kervanya/remote_config_url` ayarına bir JSON adresi yazılırsa oradan güncellenir.
+- **Gizlilik:** ilk açılışta seçim ekranı; izin yoksa hiçbir analitik olay tutulmaz. Ayarlar > Gizlilik'ten değiştirilir. Mağaza için metin: `docs/gizlilik-politikasi.md`.
+
 ## Görseller
 
 Oyun görselleri `assets/art/` altında. AI ile üretilen ham PNG'ler (macenta arka planlı)

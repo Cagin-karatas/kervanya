@@ -1,0 +1,161 @@
+{
+  "level_id": "w1_c3_l053",
+  "content_version": 1,
+  "world_id": 1,
+  "chapter_id": 3,
+  "grid_width": 7,
+  "grid_height": 8,
+  "start_cell": [
+    6,
+    2
+  ],
+  "goal_cell": [
+    0,
+    6
+  ],
+  "blocked_cells": [
+    [
+      1,
+      0
+    ],
+    [
+      4,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      2,
+      4
+    ],
+    [
+      5,
+      4
+    ],
+    [
+      6,
+      4
+    ],
+    [
+      2,
+      6
+    ]
+  ],
+  "points_of_interest": [
+    [
+      5,
+      2
+    ]
+  ],
+  "tile_pool": {
+    "straight": 4,
+    "corner": 6
+  },
+  "move_slack": 4,
+  "difficulty_score": 5,
+  "rhythm": "Seçim",
+  "template_id": "choice_03",
+  "tutorial_key": "",
+  "assist_after_fail_count": 3,
+  "seed": 7100,
+  "dune_cells": [
+    [
+      5,
+      1
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      3,
+      2
+    ],
+    [
+      4,
+      4
+    ],
+    [
+      1,
+      7
+    ],
+    [
+      3,
+      7
+    ]
+  ],
+  "minimum_solution_moves": 8,
+  "move_limit": 20,
+  "star_thresholds": [
+    18,
+    19
+  ],
+  "solution": [
+    {
+      "cell": [
+        5,
+        3
+      ],
+      "type": "corner",
+      "rot": 3
+    },
+    {
+      "cell": [
+        4,
+        3
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        3,
+        3
+      ],
+      "type": "corner",
+      "rot": 1
+    },
+    {
+      "cell": [
+        3,
+        4
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        3,
+        5
+      ],
+      "type": "corner",
+      "rot": 3
+    },
+    {
+      "cell": [
+        2,
+        5
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        1,
+        5
+      ],
+      "type": "corner",
+      "rot": 1
+    },
+    {
+      "cell": [
+        1,
+        6
+      ],
+      "type": "corner",
+      "rot": 3
+    }
+  ]
+}

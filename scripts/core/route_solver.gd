@@ -48,8 +48,11 @@ func _solve(level: LevelData, max_tiles: int) -> Dictionary:
 	var pool_total := 0
 	for t in level.tile_pool:
 		pool_total += int(level.tile_pool[t])
-	var free_cells := level.grid_width * level.grid_height - _blocked.size() - 2 - level.points_of_interest.size()
-	max_tiles = mini(max_tiles, mini(pool_total, free_cells))
+	var free_cells := level.grid_width * level.grid_height - _blocked.size() - 2 \
+			- level.points_of_interest.size() - level.oasis_cells.size()
+	# Sınır "hamle bedeli" üzerindendir: derin kum karesi 2 sayılır.
+	var cost_cap := mini(pool_total, free_cells) * (LevelData.DUNE_COST if not level.dune_cells.is_empty() else 1)
+	max_tiles = mini(max_tiles, cost_cap)
 	for limit in range(0, max_tiles + 1):
 		_limit = limit
 		_visited = {level.start_cell: true}
@@ -63,7 +66,8 @@ func _solve(level: LevelData, max_tiles: int) -> Dictionary:
 			var placements := placements_from_masks(_found, _found_order, _river)
 			return {
 				"solvable": true,
-				"min_moves": placements.size(),
+				"min_moves": limit,
+				"tiles": placements.size(),
 				"path": _found.keys(),
 				"placements": placements,
 				"nodes": nodes,
@@ -164,7 +168,7 @@ func _go(frm: Vector2i, d: int, tiles: int, req: int) -> bool:
 		if not n_hub or _level.is_hub(frm):
 			return false
 		return _dfs(n, TileDefs.opposite(d), tiles, req)
-	var new_tiles := tiles + (0 if n_hub else 1)
+	var new_tiles := tiles + (0 if n_hub else _level.place_cost(n))
 	if new_tiles > _limit:
 		return false
 	_visited[n] = true

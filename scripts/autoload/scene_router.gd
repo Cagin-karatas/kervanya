@@ -9,6 +9,8 @@ const LEVEL_EDITOR := "res://scenes/level_editor.tscn"
 const JOURNEY := "res://scenes/journey.tscn"
 const TOWN := "res://scenes/town.tscn"
 const SETTINGS := "res://scenes/settings.tscn"
+const QUESTS := "res://scenes/quests.tscn"
+const PRIVACY := "res://scenes/privacy.tscn"
 
 
 func goto_menu() -> void:
@@ -34,6 +36,14 @@ func goto_town() -> void:
 
 func goto_settings() -> void:
 	_change(SETTINGS)
+
+
+func goto_quests() -> void:
+	_change(QUESTS)
+
+
+func goto_privacy() -> void:
+	_change(PRIVACY)
 
 
 func goto_test_report() -> void:

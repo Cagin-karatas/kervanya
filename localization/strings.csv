@@ -1,5 +1,5 @@
 keys,en,tr
-MENU_SUBTITLE,Gray prototype,Gri prototip
+MENU_SUBTITLE,Demo,Demo
 LEVEL_N,Level %d,Bölüm %d
 MOVES_LEFT,Moves: %d,Hamle: %d
 UNDO,Undo,Geri al
@@ -65,3 +65,43 @@ OFF,Off,Kapalı
 TUT_BRIDGE,"Roads can't cross water. Drop a bridge onto the river.","Yol suyun üstünden geçmez. Köprüyü nehre bırak."
 RIVER_NEEDS_BRIDGE,Only a bridge fits on the river,Nehre yalnız köprü konur
 BRIDGE_ON_RIVER,Bridges go on the river,Köprü yalnız nehre konur
+TUT_DUNE,"Deep sand is slow: placing a piece there costs 2 moves.","Derin kum yavaştır: buraya parça koymak 2 hamle sürer."
+TUT_OASIS,"Connect the oasis to your route: the caravan drinks and you get +3 moves.","Vahayı rotana bağla: kervan su içer, +3 hamle kazanırsın."
+DUNE_COST,Deep sand needs 2 moves,Derin kum 2 hamle ister
+OASIS_REACHED,Oasis! +%d moves,Vaha! +%d hamle
+REGION_STONE,Stone Valley,Taş Vadi
+REGION_RIVER,Riverside,Nehir Boyu
+REGION_SAND,Sea of Sand,Kum Denizi
+REGION_OASIS,Oasis Road,Vaha Yolu
+REGION_BAZAAR,Grand Bazaar,Büyük Çarşı
+REGION_STARS,★ %d / %d  ·  Levels %d–%d,★ %d / %d  ·  Bölüm %d–%d
+REGION_LOCKED,Finish level %d to open,Açmak için önce bölüm %d tamamlanmalı
+AD_TEST_TITLE,Test ad,Test reklamı
+AD_TEST_BODY,"In the full game a short video ad plays here. This demo shows no real ads.","Tam sürümde burada kısa bir video reklam oynar. Bu demoda gerçek reklam yok."
+AD_SECONDS,%d…,%d…
+AD_CLAIM,Get reward,Ödülü al
+AD_CLOSE,Close,Kapat
+AD_CONTINUE_TITLE,Out of moves!,Hamlen bitti!
+AD_CONTINUE_BODY,"Watch an ad to get +%d moves and keep going.","Reklam izle, +%d hamle al ve devam et."
+AD_WATCH,Watch ad (+%d moves),Reklam izle (+%d hamle)
+AD_GIVE_UP,Give up,Vazgeç
+AD_DOUBLE,Watch ad: journey gold ×2 (+%d),Reklam izle: yolculuk altını ×2 (+%d)
+AD_DOUBLED,Journey gold doubled: +%d,Yolculuk altını ikiye katlandı: +%d
+AD_CONTINUE_DONE,+%d moves! Keep going.,+%d hamle! Devam et.
+QUESTS_TITLE,Daily quests,Günlük görevler
+QUESTS_HELP,New quests every day. Finish them and collect gold.,Her gün yeni görevler. Bitir ve altınını topla.
+QUESTS_BUTTON,Quests,Görevler
+Q_WIN,Complete %d levels,%d bölüm tamamla
+Q_STARS3,Earn 3 stars in %d levels,%d bölümü 3 yıldızla bitir
+Q_JOURNEY_COINS,Collect %d coins on journeys,Yolculuklarda %d altın topla
+Q_EARN_GOLD,Earn %d gold,%d altın kazan
+Q_NO_UNDO,Complete %d levels without undo,%d bölümü geri almadan bitir
+QUEST_CLAIM,Claim %d gold,%d altın al
+QUEST_CLAIMED,Claimed,Alındı
+PRIVACY_TITLE,Privacy,Gizlilik
+PRIVACY_BODY,"Kervanya saves your progress only on this device.\n\nWith your permission the game also keeps anonymous play statistics on this device (which level, how many moves, how long). They contain no name, e-mail, location or contacts and help us balance the levels. In test versions you may share them with the developer yourself; nothing is sent automatically.\n\nThis demo shows no real ads; the ""watch ad"" buttons open a test screen.\n\nYou can change this choice any time in Settings > Privacy.","Kervanya ilerlemeni yalnız bu cihazda saklar.\n\nİzin verirsen oyun ayrıca anonim oyun istatistiklerini bu cihazda tutar (hangi bölüm, kaç hamle, ne kadar sürdü). İçlerinde ad, e-posta, konum ya da rehber yoktur; bölümleri dengelememize yardım eder. Test sürümlerinde bunları geliştiriciyle kendin paylaşabilirsin; hiçbir şey otomatik gönderilmez.\n\nBu demoda gerçek reklam yok; ""reklam izle"" butonları bir test ekranı açar.\n\nBu seçimi istediğin zaman Ayarlar > Gizlilik'ten değiştirebilirsin."
+PRIVACY_ACCEPT,Allow statistics and play,İstatistiğe izin ver ve oyna
+PRIVACY_ESSENTIAL,Only what's needed,Yalnızca gerekli olanlar
+PRIVACY_CURRENT,Anonymous statistics: %s,Anonim istatistik: %s
+PRIVACY_TURN_OFF,Turn statistics off,İstatistiği kapat
+PRIVACY_TURN_ON,Turn statistics on,İstatistiği aç

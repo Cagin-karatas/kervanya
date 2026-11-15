@@ -95,6 +95,7 @@ def main():
     # Tahta
     save(load("tile_ground.png").resize((256, 256), Image.LANCZOS).convert("RGBA"), "tiles/ground.png")
     sprite("tile_rock.png", "tiles/rock.png", 256, do_trim=False)
+    save(trim(key(load("tile_ground_alt.png")), pad=0).resize((256, 256), Image.LANCZOS), "tiles/dune.png")
     strip_parts("road_straight.png", "road")
     strip_parts("water_straight.png", "water")
     save(fit(key(load("bridge.png")), 256), "tiles/bridge.png")

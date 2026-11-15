@@ -33,6 +33,11 @@ func _initialize() -> void:
 		"test_town_model",
 		"test_junction",
 		"test_bridge",
+		"test_dune_oasis",
+		"test_demo_levels",
+		"test_ad_policy",
+		"test_daily_quests",
+		"test_regions",
 		"test_audio_assets",
 	]
 	for t in tests:
@@ -107,8 +112,13 @@ func test_levels_solvable_and_balanced() -> void:
 	for l in all_levels():
 		var res := RouteSolver.solve(l)
 		check(res["solvable"], "%s çözümsüz" % l.level_id)
-		check(res["min_moves"] == l.minimum_solution_moves,
-				"%s min hamle %d, dosyada %d (bake_levels çalıştır)" % [l.level_id, res["min_moves"], l.minimum_solution_moves])
+		if l.oasis_cells.is_empty():
+			check(res["min_moves"] == l.minimum_solution_moves,
+					"%s min hamle %d, dosyada %d (bake_levels çalıştır)" % [l.level_id, res["min_moves"], l.minimum_solution_moves])
+		else:
+			# Vahalı bölümde dosyadaki en kısa, vaha bonusu düşülmüş net değerdir.
+			check(l.minimum_solution_moves <= res["min_moves"],
+					"%s net en kısa %d, ham en kısa %d'den büyük olamaz" % [l.level_id, l.minimum_solution_moves, res["min_moves"]])
 		check(res["min_moves"] <= l.move_limit, "%s hamle limiti yetersiz" % l.level_id)
 
 
@@ -137,8 +147,8 @@ func test_three_stars_without_ads() -> void:
 				m.rotate_tile(p["cell"])
 				guard += 1
 		check(m.is_complete(), "%s hamle limitiyle çözülemedi" % l.level_id)
-		check(l.stars_for(m.moves_used) == 3,
-				"%s çözüm sırasıyla %d hamle, 3 yıldız eşiği %d" % [l.level_id, m.moves_used, l.star_thresholds[0]])
+		check(l.stars_for(m.net_moves()) == 3,
+				"%s çözüm sırasıyla net %d hamle, 3 yıldız eşiği %d" % [l.level_id, m.net_moves(), l.star_thresholds[0]])
 
 
 func test_move_rules_and_undo() -> void:
@@ -648,6 +658,161 @@ func test_bridge() -> void:
 	# Nehirsiz üretim eski bölümleri değiştirmez (aynı seed, aynı tahta)
 	var plain := LevelBaker.generate(42, 6, 6, {"blocked": 0.2, "pois": 1})
 	check(not plain["data"].has("river_cells"), "nehirsiz üretimde nehir alanı yok")
+
+
+func test_dune_oasis() -> void:
+	var TD := TileDefs
+	# Derin kum: 5x3, köy (0,1) -> hedef (4,1); orta sıra kum, üst sıra serbest.
+	var base := {"level_id": "d", "grid_width": 5, "grid_height": 3, "start_cell": [0, 1], "goal_cell": [4, 1],
+			"blocked_cells": [[0, 2], [1, 2], [2, 2], [3, 2], [4, 2]], "points_of_interest": [],
+			"dune_cells": [[1, 1], [2, 1], [3, 1]], "tile_pool": {"straight": 6, "corner": 6},
+			"move_limit": 99, "star_thresholds": [99, 99]}
+	var l := LevelData.from_dict(base)
+	check(l.validate().is_empty(), "kumlu bölüm şeması geçerli")
+	var res := RouteSolver.solve(l)
+	# Kumdan düz: 3 parça x 2 = 6; üstten dolaşma: 5 parça (köşe x4 + düz) = 5 -> çözücü 5 seçmeli
+	check(res["solvable"] and res["min_moves"] == 5, "kum pahalı, üstten dolaşma seçilir (%d)" % res["min_moves"])
+	var m := BoardModel.new(l, 99)
+	check(m.place_from_tray(TD.Type.STRAIGHT, Vector2i(1, 1)) and m.moves_used == 2, "kuma koymak 2 hamle")
+	check(m.undo() and m.moves_used == 0, "geri alma 2 hamleyi iade eder")
+	var tight := BoardModel.new(l, 1)
+	check(not tight.place_from_tray(TD.Type.STRAIGHT, Vector2i(1, 1)), "1 hamle kalınca kuma konamaz")
+	check(tight.place_from_tray(TD.Type.STRAIGHT, Vector2i(1, 0)), "1 hamleyle normal kareye konur")
+	# Vaha: bağlanınca +3, bağlantı kopsa da kalır, bonusu getiren işlem geri alınınca gider.
+	var ob := {"level_id": "o", "grid_width": 5, "grid_height": 3, "start_cell": [0, 1], "goal_cell": [4, 1],
+			"blocked_cells": [], "points_of_interest": [], "oasis_cells": [[1, 0]],
+			"tile_pool": {"straight": 6, "corner": 6}, "move_limit": 10, "star_thresholds": [10, 10]}
+	var ol := LevelData.from_dict(ob)
+	check(ol.validate().is_empty(), "vahalı bölüm şeması geçerli")
+	check(ol.is_hub(Vector2i(1, 0)), "vaha bir duraktır")
+	var om := BoardModel.new(ol, 10)
+	check(not om.can_place(Vector2i(1, 0)), "vahaya parça konmaz")
+	check(om.place_from_tray(TD.Type.STRAIGHT, Vector2i(1, 1)), "köyün yanına düz")
+	check(om.oasis_bonus() == 0, "vaha henüz bağlı değil")
+	# (1,1) düz yatay; vahaya bağlamak için (1,1)'i dikey yap: köy (0,1) kopar ama vaha-(1,1)-? bağlantısı köye gerekmez
+	var placed := om.place_from_tray(TD.Type.CORNER, Vector2i(0, 0))
+	check(placed, "köşe (0,0)")
+	var g := 0
+	while om.cell_mask(Vector2i(0, 0)) != (TD.S | TD.E) and g < 4:
+		om.rotate_tile(Vector2i(0, 0))
+		g += 1
+	check(om.oasis_bonus() == LevelData.OASIS_BONUS, "vaha bağlandı: +3 (%d)" % om.oasis_bonus())
+	var left_before := om.moves_left()
+	check(om.return_to_tray(Vector2i(0, 0)), "bağlantıyı kopar")
+	check(om.oasis_bonus() == LevelData.OASIS_BONUS and om.moves_left() == left_before, "bonus bağlantı kopsa da kalır")
+	check(om.undo(), "tepsiye geri koymayı geri al")
+	while om.oasis_bonus() > 0 and om.undo():
+		pass
+	check(om.oasis_bonus() == 0, "bonusu getiren işlem geri alınınca bonus gider")
+	check(om.net_moves() == om.moves_used, "bonus yokken net = harcanan")
+	# Üretici: kum ve vaha ile deterministik, çözülebilir, limit içinde oynanabilir
+	for seed in [5, 77, 300]:
+		var a := LevelBaker.generate(seed, 7, 7, {"blocked": 0.08, "dunes": 0.25, "oases": 1, "move_slack": 2})
+		var b := LevelBaker.generate(seed, 7, 7, {"blocked": 0.08, "dunes": 0.25, "oases": 1, "move_slack": 2})
+		check(a["ok"], "kumlu/vahalı seed %d üretildi" % seed)
+		if not a["ok"]:
+			continue
+		check(JSON.stringify(a["data"]) == JSON.stringify(b["data"]), "seed %d deterministik" % seed)
+		var gl := LevelData.from_dict(a["data"])
+		check(gl.validate().is_empty(), "seed %d şema" % seed)
+		var gm := BoardModel.new(gl)
+		for p in gl.solution:
+			check(gm.place_from_tray(p["type"], p["cell"]), "seed %d çözüm limit içinde yerleşir %s" % [seed, p["cell"]])
+			var k := 0
+			while gm.cell_mask(p["cell"]) != TD.mask_of(p["type"], p["rot"]) and k < 4:
+				gm.rotate_tile(p["cell"])
+				k += 1
+		check(gm.is_complete(), "seed %d hamle limiti içinde çözülüyor" % seed)
+		check(gl.stars_for(gm.net_moves()) == 3, "seed %d çözümle 3 yıldız (net %d)" % [seed, gm.net_moves()])
+
+
+func test_demo_levels() -> void:
+	var levels := all_levels()
+	check(levels.size() == 60, "demo 60 bölüm (%d)" % levels.size())
+	var dune_tut := false
+	var oasis_tut := false
+	for l in levels:
+		if l.tutorial_key == "TUT_DUNE":
+			dune_tut = not l.dune_cells.is_empty()
+		if l.tutorial_key == "TUT_OASIS":
+			oasis_tut = not l.oasis_cells.is_empty()
+	check(dune_tut, "kum öğretim bölümü kum içeriyor")
+	check(oasis_tut, "vaha öğretim bölümü vaha içeriyor")
+	var warns := LevelBaker.check_sequence(levels)
+	check(warns.is_empty(), "60 bölümde tekrar kuralı uyarısı yok: %s" % [warns])
+	# Her bölüm çözümüyle hamle limiti içinde ve 3 yıldızla bitiyor
+	for l in levels:
+		var m := BoardModel.new(l)
+		for p in l.solution:
+			if m.is_complete():
+				break
+			m.place_from_tray(p["type"], p["cell"])
+			var g := 0
+			while m.cell_mask(p["cell"]) != TileDefs.mask_of(p["type"], p["rot"]) and g < 4 and not m.is_finished():
+				m.rotate_tile(p["cell"])
+				g += 1
+		if not m.is_complete() or l.stars_for(m.net_moves()) != 3:
+			check(false, "%s çözüm limit içinde 3 yıldız değil (net %d, limit %d)" % [l.level_id, m.net_moves(), l.move_limit])
+
+
+func test_ad_policy() -> void:
+	var cfg := {"ads_enabled": true, "ad_daily_cap": 2, "ad_min_interval_s": 30}
+	var st := {}
+	var t0 := 1_800_000_000
+	check(AdPolicy.block_reason(cfg, st, t0) == "", "ilk reklam serbest")
+	AdPolicy.record(st, t0)
+	check(AdPolicy.block_reason(cfg, st, t0 + 10) == "interval", "30 sn dolmadan ikinci reklam yok")
+	check(AdPolicy.block_reason(cfg, st, t0 + 31) == "", "süre dolunca serbest")
+	AdPolicy.record(st, t0 + 31)
+	check(AdPolicy.block_reason(cfg, st, t0 + 100) == "cap", "günlük sınır 2")
+	check(AdPolicy.block_reason(cfg, st, t0 + 86400 * 2) == "", "ertesi gün sayaç sıfır")
+	var off := cfg.duplicate()
+	off["ads_enabled"] = false
+	check(AdPolicy.block_reason(off, {}, t0) == "disabled", "uzaktan kapatma anahtarı")
+	var defaults = JSON.parse_string(FileAccess.get_file_as_string("res://data/remote_config.json"))
+	check(typeof(defaults) == TYPE_DICTIONARY and defaults.has("ads_enabled") and int(defaults["ad_extra_moves"]) == 3,
+			"remote_config varsayılanları okunur")
+
+
+func test_daily_quests() -> void:
+	var a := DailyQuests.generate("2026-11-20")
+	var b := DailyQuests.generate("2026-11-20")
+	check(JSON.stringify(a) == JSON.stringify(b), "aynı gün aynı görevler")
+	check(a.size() == 3, "günde 3 görev")
+	var types := {}
+	for q in a:
+		types[q["type"]] = true
+		check(DailyQuests.TYPES.has(q["type"]), "bilinen görev türü")
+	check(types.size() == 3, "görevler farklı türde")
+	var differs := false
+	for d in ["2026-11-21", "2026-11-22", "2026-11-23"]:
+		differs = differs or JSON.stringify(DailyQuests.generate(d)) != JSON.stringify(a)
+	check(differs, "günler arasında görevler değişir")
+	var st := {}
+	check(DailyQuests.ensure_day(st, "2026-11-20"), "yeni gün görev üretir")
+	check(not DailyQuests.ensure_day(st, "2026-11-20"), "aynı gün yeniden üretmez")
+	var q: Dictionary = st["quests"][0]
+	check(DailyQuests.claim(st, 0) == 0, "bitmemiş görevin ödülü alınamaz")
+	var done := DailyQuests.progress(st, q["type"], int(q["target"]) + 5)
+	check(done.has(0) and int(q["progress"]) == int(q["target"]), "ilerleme hedefte durur")
+	check(DailyQuests.claimable(st) >= 1, "alınabilir görev var")
+	check(DailyQuests.claim(st, 0) == int(q["reward"]), "ödül alınır")
+	check(DailyQuests.claim(st, 0) == 0, "ödül iki kez alınmaz")
+	check(DailyQuests.ensure_day(st, "2026-11-21") and not st["quests"][0]["claimed"], "ertesi gün sıfırlanır")
+
+
+func test_regions() -> void:
+	var v := Regions.visible(60)
+	check(v.size() == 5, "60 bölümde 5 bölge")
+	var expect := 1
+	for r in v:
+		check(int(r["from"]) == expect, "bölgeler boşluksuz: %s" % r["key"])
+		expect = int(r["to"]) + 1
+	check(expect == 61, "bölgeler 60'a kadar")
+	check(Regions.visible(25).size() == 2 and int(Regions.visible(25)[1]["to"]) == 25, "eksik bölge kısaltılır")
+	check(Regions.of_index(34)["key"] == "REGION_SAND", "bölüm 35 Kum Denizi'nde")
+	for r in Regions.LIST:
+		check(ResourceLoader.exists("res://assets/art/" + r["art"]), "bölge görseli var: %s" % r["art"])
 
 
 func test_audio_assets() -> void:

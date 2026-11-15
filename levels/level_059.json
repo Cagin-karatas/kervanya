@@ -1,0 +1,219 @@
+{
+  "level_id": "w1_c3_l059",
+  "content_version": 1,
+  "world_id": 1,
+  "chapter_id": 3,
+  "grid_width": 7,
+  "grid_height": 8,
+  "start_cell": [
+    1,
+    0
+  ],
+  "goal_cell": [
+    6,
+    7
+  ],
+  "blocked_cells": [
+    [
+      2,
+      0
+    ],
+    [
+      4,
+      0
+    ],
+    [
+      1,
+      1
+    ],
+    [
+      6,
+      1
+    ],
+    [
+      6,
+      3
+    ],
+    [
+      4,
+      4
+    ],
+    [
+      1,
+      5
+    ],
+    [
+      5,
+      5
+    ],
+    [
+      3,
+      7
+    ]
+  ],
+  "points_of_interest": [
+    [
+      2,
+      2
+    ]
+  ],
+  "tile_pool": {
+    "straight": 5,
+    "corner": 8
+  },
+  "move_slack": 4,
+  "difficulty_score": 5,
+  "rhythm": "Final provası",
+  "template_id": "final_prep_03",
+  "tutorial_key": "",
+  "assist_after_fail_count": 3,
+  "seed": 13106,
+  "dune_cells": [
+    [
+      5,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      4,
+      2
+    ],
+    [
+      6,
+      2
+    ],
+    [
+      0,
+      3
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      1,
+      4
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      4,
+      6
+    ],
+    [
+      0,
+      7
+    ]
+  ],
+  "oasis_cells": [
+    [
+      4,
+      3
+    ],
+    [
+      2,
+      5
+    ]
+  ],
+  "minimum_solution_moves": 9,
+  "move_limit": 13,
+  "star_thresholds": [
+    11,
+    12
+  ],
+  "solution": [
+    {
+      "cell": [
+        0,
+        0
+      ],
+      "type": "corner",
+      "rot": 1
+    },
+    {
+      "cell": [
+        0,
+        1
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        0,
+        2
+      ],
+      "type": "corner",
+      "rot": 0
+    },
+    {
+      "cell": [
+        1,
+        2
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        3,
+        2
+      ],
+      "type": "corner",
+      "rot": 2
+    },
+    {
+      "cell": [
+        3,
+        3
+      ],
+      "type": "corner",
+      "rot": 0
+    },
+    {
+      "cell": [
+        5,
+        3
+      ],
+      "type": "corner",
+      "rot": 2
+    },
+    {
+      "cell": [
+        5,
+        4
+      ],
+      "type": "corner",
+      "rot": 0
+    },
+    {
+      "cell": [
+        6,
+        4
+      ],
+      "type": "corner",
+      "rot": 2
+    },
+    {
+      "cell": [
+        6,
+        5
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        6,
+        6
+      ],
+      "type": "straight",
+      "rot": 0
+    }
+  ]
+}

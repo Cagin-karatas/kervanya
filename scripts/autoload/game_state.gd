@@ -71,7 +71,63 @@ static func puzzle_gold(l: LevelData, first_completion: bool, stars: int, previo
 	return gold
 
 
-func record_win(index: int, moves_used: int) -> void:
+func privacy_decided() -> bool:
+	var p = data.get("privacy_choices", {})
+	return typeof(p) == TYPE_DICTIONARY and p.has("analytics")
+
+
+## Analitik kaydı yalnız oyuncu izin verdiyse tutulur. Seçim yapılmadan önce de tutulmaz.
+func analytics_allowed() -> bool:
+	var p = data.get("privacy_choices", {})
+	return typeof(p) == TYPE_DICTIONARY and bool(p.get("analytics", false))
+
+
+func set_privacy(analytics: bool, version: int) -> void:
+	var was := analytics_allowed()
+	data["privacy_choices"] = {"analytics": analytics, "version": version,
+			"time": int(Time.get_unix_time_from_system())}
+	SaveManager.save_data(data)
+	if analytics or was:
+		# İzin kapatılırken son olay olarak kaydedilir; sonrası tutulmaz.
+		data["privacy_choices"]["analytics"] = true
+		AnalyticsService.track("privacy_choice", {"analytics": analytics})
+		data["privacy_choices"]["analytics"] = analytics
+	if not analytics:
+		AnalyticsService.clear()
+
+
+## Günlük görev durumu (bugünün görevleri garanti edilir).
+func quests() -> Dictionary:
+	if typeof(data.get("daily_task_state")) != TYPE_DICTIONARY:
+		data["daily_task_state"] = {}
+	var st: Dictionary = data["daily_task_state"]
+	DailyQuests.ensure_day(st, AdPolicy.day_key(int(Time.get_unix_time_from_system())))
+	return st
+
+
+func quests_enabled() -> bool:
+	return RemoteConfig.get_bool("daily_quests_enabled", true)
+
+
+## Oyun olayını günlük görevlere işler; tamamlanan görevleri analitiğe yazar.
+func quest_event(type: String, amount: int = 1) -> void:
+	if not quests_enabled():
+		return
+	var st := quests()
+	for i in DailyQuests.progress(st, type, amount):
+		AnalyticsService.track("quest_complete", {"quest": type, "target": int(st["quests"][i]["target"])})
+
+
+func claim_quest(i: int) -> int:
+	var gold := DailyQuests.claim(quests(), i)
+	if gold > 0:
+		_add_currency("gold", gold)
+		SaveManager.save_data(data)
+		AnalyticsService.track("quest_claim", {"quest": str(quests()["quests"][i]["type"]), "gold": gold})
+	return gold
+
+
+func record_win(index: int, moves_used: int, undos: int = 0) -> void:
 	var l := levels[index]
 	var stars := l.stars_for(moves_used)
 	var key := str(index + 1)
@@ -84,6 +140,12 @@ func record_win(index: int, moves_used: int) -> void:
 	level_stars[key] = maxi(previous, stars)
 	data["last_completed_level"] = maxi(int(data["last_completed_level"]), index + 1)
 	_fail_counts[index] = 0
+	quest_event("win")
+	if stars == 3:
+		quest_event("stars3")
+	if undos == 0:
+		quest_event("no_undo")
+	quest_event("earn_gold", gold)
 	SaveManager.save_data(data)
 	last_result = {
 		"level_index": index, "won": true, "stars": stars,
@@ -95,6 +157,8 @@ func record_win(index: int, moves_used: int) -> void:
 func record_journey(r: Dictionary) -> void:
 	_add_currency("gold", int(r.get("gold", 0)))
 	_add_currency("trade_goods", int(r.get("trade_goods", 0)))
+	quest_event("journey_coins", int(r.get("bonuses", 0)))
+	quest_event("earn_gold", int(r.get("gold", 0)))
 	SaveManager.save_data(data)
 	last_result["journey"] = r
 
@@ -107,6 +171,13 @@ func upgrade_building(id: String) -> bool:
 	AnalyticsService.track("building_upgrade", {"building": id, "level": from + 1,
 			"town_level": TownModel.town_level(data)})
 	return true
+
+
+## Reklam/görev ödülü gibi bölüm dışı altın kazanımı; hemen kaydedilir.
+func add_gold(amount: int) -> void:
+	_add_currency("gold", amount)
+	quest_event("earn_gold", amount)
+	SaveManager.save_data(data)
 
 
 func _add_currency(key: String, amount: int) -> void:

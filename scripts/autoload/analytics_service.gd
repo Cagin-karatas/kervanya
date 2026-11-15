@@ -16,6 +16,8 @@ const EVENTS := [
 	"assist_triggered", "report_opened",
 	"journey_start", "journey_hit", "journey_complete",
 	"building_upgrade", "town_opened", "settings_changed",
+	"ad_offer", "ad_start", "ad_reward", "ad_skip",
+	"quest_complete", "quest_claim", "privacy_choice",
 ]
 
 var log_path := LOG_PATH
@@ -36,6 +38,8 @@ func old_log_path() -> String:
 
 ## Olayı ortak alanlarla birlikte kaydeder. Geçersiz olay adı veya parametre reddedilir.
 func track(event_name: String, params: Dictionary = {}) -> bool:
+	if not _allowed():
+		return false
 	if not EVENTS.has(event_name):
 		push_warning("Bilinmeyen analitik olayı: %s" % event_name)
 		return false
@@ -119,6 +123,16 @@ func _append(line: String) -> void:
 	f.seek_end()
 	f.store_line(line)
 	f.close()
+
+
+## Oyuncu analitiğe izin verdi mi? (GameState yoksa — birim testlerde — izinli sayılır.)
+func _allowed() -> bool:
+	if not is_inside_tree():
+		return true
+	var gs := get_node_or_null("/root/GameState")
+	if gs == null or gs.data.is_empty():
+		return true
+	return gs.analytics_allowed()
 
 
 func _save_data() -> Dictionary:

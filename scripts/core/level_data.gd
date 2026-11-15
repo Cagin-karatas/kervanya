@@ -5,6 +5,8 @@ extends RefCounted
 
 const MIN_GRID := 3
 const MAX_GRID := 10
+const OASIS_BONUS := 3
+const DUNE_COST := 2
 
 var level_id: String = ""
 var content_version: int = 1
@@ -17,6 +19,8 @@ var goal_cell := Vector2i.ZERO
 var blocked_cells: Array[Vector2i] = []
 var points_of_interest: Array[Vector2i] = []
 var river_cells: Array[Vector2i] = []  # yalnız köprü konabilen nehir kareleri
+var dune_cells: Array[Vector2i] = []   # derin kum: buraya parça koymak/taşımak 2 hamle
+var oasis_cells: Array[Vector2i] = []  # vaha: isteğe bağlı durak, rotaya bağlanınca +OASIS_BONUS hamle
 var tile_pool: Dictionary = {}  # TileDefs.Type -> int
 var move_limit: int = 0
 var minimum_solution_moves: int = 0
@@ -57,6 +61,10 @@ static func from_dict(d: Dictionary) -> LevelData:
 		l.points_of_interest.append(_vec(c))
 	for c in d.get("river_cells", []):
 		l.river_cells.append(_vec(c))
+	for c in d.get("dune_cells", []):
+		l.dune_cells.append(_vec(c))
+	for c in d.get("oasis_cells", []):
+		l.oasis_cells.append(_vec(c))
 	var pool: Dictionary = d.get("tile_pool", {})
 	for key in pool:
 		var t := TileDefs.type_from_name(str(key))
@@ -94,7 +102,16 @@ func in_bounds(c: Vector2i) -> bool:
 
 
 func is_hub(c: Vector2i) -> bool:
-	return c == start_cell or c == goal_cell or points_of_interest.has(c)
+	return c == start_cell or c == goal_cell or points_of_interest.has(c) or oasis_cells.has(c)
+
+
+func is_dune(c: Vector2i) -> bool:
+	return dune_cells.has(c)
+
+
+## Bu kareye parça koymanın hamle bedeli.
+func place_cost(c: Vector2i) -> int:
+	return DUNE_COST if dune_cells.has(c) else 1
 
 
 func is_river(c: Vector2i) -> bool:
@@ -148,6 +165,20 @@ func validate() -> PackedStringArray:
 		if rseen.has(c):
 			e.append("nehir karesi tekrar ediyor: %s" % c)
 		rseen[c] = true
+	var hubs := {start_cell: true, goal_cell: true}
+	for c in points_of_interest:
+		hubs[c] = true
+	for c in oasis_cells:
+		if not in_bounds(c):
+			e.append("vaha ızgara dışında: %s" % c)
+		if hubs.has(c) or seen.has(c) or rseen.has(c):
+			e.append("vaha başka bir kareyle çakışıyor: %s" % c)
+		hubs[c] = true
+	for c in dune_cells:
+		if not in_bounds(c):
+			e.append("kum karesi ızgara dışında: %s" % c)
+		if hubs.has(c) or seen.has(c) or rseen.has(c):
+			e.append("kum karesi başka bir kareyle çakışıyor: %s" % c)
 	for t in tile_pool:
 		if tile_pool[t] < 0:
 			e.append("negatif parça sayısı")

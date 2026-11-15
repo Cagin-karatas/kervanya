@@ -18,10 +18,12 @@ var move_limit: int = 0
 var tiles: Dictionary = {}  # Vector2i -> {"type": int, "rot": int}
 var tray: Dictionary = {}   # TileDefs.Type -> int
 var moves_used: int = 0
+var undo_count: int = 0   # bu denemede geri alma sayısı (günlük görev "geri almadan bitir")
 
 var _history: Array[Dictionary] = []
 var _blocked: Dictionary = {}
 var _river: Dictionary = {}
+var _oases: Dictionary = {}   # bonusu alınmış vahalar
 
 
 func _init(p_level: LevelData, p_move_limit: int = -1) -> void:
@@ -40,6 +42,8 @@ func reset() -> void:
 	for t in TileDefs.TYPE_NAMES:
 		tray[t] = int(level.tile_pool.get(t, 0))
 	moves_used = 0
+	undo_count = 0
+	_oases.clear()
 	_history.clear()
 	changed.emit()
 
@@ -79,7 +83,26 @@ func fits(type: int, c: Vector2i) -> bool:
 
 
 func moves_left() -> int:
-	return move_limit - moves_used
+	return move_limit + oasis_bonus() - moves_used
+
+
+## Rotaya ilk kez bağlanan her vaha +OASIS_BONUS hamle verir (kervan suyu almıştır).
+## Bağlantı sonradan kopsa da bonus kalır; yalnız bonusu getiren işlem geri alınırsa gider.
+func oasis_bonus() -> int:
+	return _oases.size() * LevelData.OASIS_BONUS
+
+
+## Yıldız ve skor için net hamle: harcanan hamleden vaha bonusu düşülür.
+func net_moves() -> int:
+	return moves_used - oasis_bonus()
+
+
+func oasis_reached(c: Vector2i) -> bool:
+	return _oases.has(c)
+
+
+func is_dune(c: Vector2i) -> bool:
+	return level.is_dune(c)
 
 
 func tray_count(type: int) -> int:
@@ -171,12 +194,13 @@ func best_rotation(type: int, c: Vector2i, ignore := Vector2i(-1, -1)) -> int:
 # ---------------------------------------------------------------- işlemler
 
 func place_from_tray(type: int, c: Vector2i) -> bool:
-	if is_finished() or moves_left() <= 0 or tray_count(type) <= 0 or not can_place(c, type):
+	if is_finished() or moves_left() <= 0 or tray_count(type) <= 0 or not can_place(c, type) \
+			or moves_left() < level.place_cost(c):
 		return false
 	var rot := best_rotation(type, c)
 	tiles[c] = {"type": type, "rot": rot}
 	tray[type] -= 1
-	_commit({"a": "place", "cell": c, "type": type, "rot": rot, "cost": 1})
+	_commit({"a": "place", "cell": c, "type": type, "rot": rot, "cost": level.place_cost(c)})
 	return true
 
 
@@ -193,14 +217,14 @@ func rotate_tile(c: Vector2i) -> bool:
 
 func move_tile(from: Vector2i, to: Vector2i) -> bool:
 	if is_finished() or moves_left() <= 0 or not tiles.has(from) or from == to \
-			or not can_place(to, tiles[from]["type"]):
+			or not can_place(to, tiles[from]["type"]) or moves_left() < level.place_cost(to):
 		return false
 	var t: Dictionary = tiles[from]
 	var old_rot: int = t["rot"]
 	var new_rot := best_rotation(t["type"], to, from)
 	tiles.erase(from)
 	tiles[to] = {"type": t["type"], "rot": new_rot}
-	_commit({"a": "move", "from": from, "to": to, "old": old_rot, "new": new_rot, "cost": 1})
+	_commit({"a": "move", "from": from, "to": to, "old": old_rot, "new": new_rot, "cost": level.place_cost(to)})
 	return true
 
 
@@ -232,6 +256,9 @@ func undo() -> bool:
 			tiles[h["cell"]] = {"type": h["type"], "rot": h["rot"]}
 			tray[h["type"]] -= 1
 	moves_used -= int(h["cost"])
+	undo_count += 1
+	for c in h.get("oases", []):
+		_oases.erase(c)
 	changed.emit()
 	acted.emit("undo")
 	return true
@@ -250,11 +277,20 @@ func signature() -> String:
 	var parts := PackedStringArray()
 	for c in keys:
 		parts.append("%d,%d:%d/%d" % [c.x, c.y, tiles[c]["type"], tiles[c]["rot"]])
-	return "%s|%s|%d" % [";".join(parts), str(tray), moves_used]
+	return "%s|%s|%d|%d" % [";".join(parts), str(tray), moves_used, _oases.size()]
 
 
 func _commit(entry: Dictionary) -> void:
 	moves_used += int(entry["cost"])
+	if not level.oasis_cells.is_empty():
+		var r := reachable()
+		var got: Array = []
+		for c in level.oasis_cells:
+			if r.has(c) and not _oases.has(c):
+				_oases[c] = true
+				got.append(c)
+		if not got.is_empty():
+			entry["oases"] = got
 	_history.append(entry)
 	changed.emit()
 	acted.emit(entry["a"])

@@ -49,6 +49,10 @@ func _ready() -> void:
 		langs.add_child(b)
 		_lang_buttons[l[0]] = b
 	box.add_child(langs)
+	var spacer := Control.new()
+	spacer.custom_minimum_size.y = 20
+	box.add_child(spacer)
+	box.add_child(UiKit.button(tr("PRIVACY_TITLE"), SceneRouter.goto_privacy, 110))
 
 
 func _style_toggle(b: Button) -> void:

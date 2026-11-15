@@ -1,0 +1,167 @@
+{
+  "level_id": "w1_c2_l037",
+  "content_version": 1,
+  "world_id": 1,
+  "chapter_id": 2,
+  "grid_width": 7,
+  "grid_height": 7,
+  "start_cell": [
+    1,
+    0
+  ],
+  "goal_cell": [
+    6,
+    2
+  ],
+  "blocked_cells": [
+    [
+      3,
+      0
+    ],
+    [
+      4,
+      1
+    ],
+    [
+      2,
+      2
+    ]
+  ],
+  "points_of_interest": [
+    [
+      5,
+      5
+    ]
+  ],
+  "tile_pool": {
+    "straight": 5,
+    "corner": 6
+  },
+  "move_slack": 3,
+  "difficulty_score": 5,
+  "rhythm": "Birleştirme",
+  "template_id": "combo_04",
+  "tutorial_key": "",
+  "assist_after_fail_count": 3,
+  "seed": 9100,
+  "dune_cells": [
+    [
+      6,
+      1
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      1,
+      4
+    ],
+    [
+      4,
+      4
+    ],
+    [
+      1,
+      5
+    ],
+    [
+      2,
+      6
+    ],
+    [
+      4,
+      6
+    ],
+    [
+      5,
+      6
+    ]
+  ],
+  "oasis_cells": [
+    [
+      2,
+      5
+    ]
+  ],
+  "minimum_solution_moves": 9,
+  "move_limit": 12,
+  "star_thresholds": [
+    11,
+    12
+  ],
+  "solution": [
+    {
+      "cell": [
+        2,
+        0
+      ],
+      "type": "corner",
+      "rot": 2
+    },
+    {
+      "cell": [
+        2,
+        1
+      ],
+      "type": "corner",
+      "rot": 0
+    },
+    {
+      "cell": [
+        3,
+        1
+      ],
+      "type": "corner",
+      "rot": 2
+    },
+    {
+      "cell": [
+        3,
+        2
+      ],
+      "type": "corner",
+      "rot": 0
+    },
+    {
+      "cell": [
+        4,
+        2
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        5,
+        2
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        6,
+        3
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        6,
+        4
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        6,
+        5
+      ],
+      "type": "corner",
+      "rot": 3
+    }
+  ]
+}

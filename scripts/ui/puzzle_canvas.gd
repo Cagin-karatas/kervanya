@@ -21,6 +21,8 @@ const COL_OK := Color(0.30, 0.75, 0.45, 0.45)
 const COL_BAD := Color(0.85, 0.30, 0.30, 0.55)
 const COL_HINT := Color(0.29, 0.56, 0.85, 0.35)
 const COL_TRAY := Color("#4a423a")
+const COL_OASIS := Color("#2fa39a")
+const COL_DUNE := Color("#e0a050")
 const COL_WATER := Color("#5b9bc9")
 const COL_WATER_DARK := Color("#4682b0")
 const COL_PLANK := Color("#a5743f")
@@ -220,6 +222,8 @@ func _reject_reason(type: int, target: Vector2i) -> String:
 		return "no_moves"
 	if model.can_place(target) and not model.fits(type, target):
 		return "bridge_land" if type == TileDefs.Type.BRIDGE else "river_needs_bridge"
+	if model.can_place(target, type) and model.moves_left() < model.level.place_cost(target):
+		return "dune_cost"
 	return "invalid_cell"
 
 
@@ -249,6 +253,8 @@ func _draw() -> void:
 				draw_rect(r, Color(0.36, 0.27, 0.18, 0.18), false, 2.0)
 			else:
 				draw_rect(r.grow(-3.0), COL_CELL if (x + y) % 2 == 0 else COL_CELL_ALT)
+			if model.is_dune(c):
+				_draw_dune(r)
 			if model.is_blocked(c):
 				_draw_blocked(r)
 			elif model.is_river(c):
@@ -272,6 +278,10 @@ func _draw() -> void:
 	_draw_hub(lvl.goal_cell, COL_GOAL, "goal", connected.has(lvl.goal_cell))
 	for p in lvl.points_of_interest:
 		_draw_hub(p, COL_POI, "poi", connected.has(p))
+	for o in lvl.oasis_cells:
+		_draw_hub(o, COL_OASIS, "oasis", model.oasis_reached(o))
+		if not model.oasis_reached(o):
+			_draw_chip(cell_rect(o), "+%d" % LevelData.OASIS_BONUS, COL_OASIS)
 
 	_draw_tray()
 	_draw_tutorial()
@@ -282,7 +292,7 @@ func _draw() -> void:
 		# Gölge, parça bırakılınca alacağı yönde çizilir; görülen ile olan aynı kalır.
 		var ghost_rot: int = _drag["rot"]
 		if target.x >= 0 and target != drag_from:
-			var ok := model.can_place(target, _drag["type"]) and model.moves_left() > 0
+			var ok := model.can_place(target, _drag["type"]) and model.moves_left() >= model.level.place_cost(target)
 			draw_rect(cell_rect(target).grow(-3.0), COL_OK if ok else COL_BAD)
 			if not ok:
 				# Geçersiz kare yalnız renkle değil, çarpı işaretiyle de gösterilir.
@@ -294,6 +304,28 @@ func _draw() -> void:
 		var ghost := Rect2(gpos - Vector2(_cell, _cell) * 0.5, Vector2(_cell, _cell))
 		draw_rect(ghost.grow(-6.0), Color(1, 1, 1, 0.3))
 		_draw_tile(ghost, _drag["type"], TileDefs.mask_of(_drag["type"], ghost_rot), Color(1, 1, 1, 0.92))
+
+
+## Derin kum: koyu turuncu kum ve köşede "2" hamle bedeli rozeti.
+func _draw_dune(r: Rect2) -> void:
+	var t := Art.tex("tiles/dune.png")
+	if t != null:
+		draw_texture_rect(t, r, false, Color(1, 1, 1, 0.92))
+	else:
+		draw_rect(r.grow(-3.0), COL_DUNE)
+	_draw_chip(r, "%d" % LevelData.DUNE_COST, Color("#b9852a"))
+
+
+## Kare köşesinde küçük yazılı rozet (hamle bedeli, vaha bonusu).
+func _draw_chip(r: Rect2, text: String, color: Color) -> void:
+	var font := get_theme_default_font()
+	var rad := r.size.x * 0.17
+	var p := r.position + Vector2(r.size.x - rad * 1.15, r.size.y - rad * 1.15)
+	draw_circle(p, rad, Color(0.17, 0.15, 0.13))
+	draw_circle(p, rad * 0.82, color)
+	var fs := int(rad * 1.25)
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	draw_string(font, p + Vector2(-w / 2.0, fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 
 
 func _draw_blocked(r: Rect2) -> void:
@@ -360,7 +392,7 @@ func _draw_road(rect: Rect2, mask: int, color: Color) -> void:
 	draw_circle(center, w * 0.5, color)
 
 
-const HUB_TEX := {"start": "hubs/village.png", "goal": "hubs/city.png", "poi": "hubs/market.png"}
+const HUB_TEX := {"start": "hubs/village.png", "goal": "hubs/city.png", "poi": "hubs/market.png", "oasis": "town/kuyu_3.png"}
 
 
 func _draw_hub(c: Vector2i, color: Color, kind: String, lit: bool) -> void:

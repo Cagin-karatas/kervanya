@@ -4,4 +4,8 @@ extends Control
 
 func _ready() -> void:
 	UiKit.build_screen(self)
-	SceneRouter.goto_menu()
+	# İlk açılışta önce gizlilik seçimi (plan §11).
+	if GameState.privacy_decided():
+		SceneRouter.goto_menu()
+	else:
+		SceneRouter.goto_privacy()

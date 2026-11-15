@@ -1,0 +1,202 @@
+{
+  "comment": "Dünya 1 / Büyük Çarşı, bölüm 51-60 (7x8). Demo finali.",
+  "start_number": 51,
+  "grid": [
+    7,
+    8
+  ],
+  "seed_base": 5100,
+  "levels": [
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "pois": 1,
+      "blocked": 0.06,
+      "slack": 5,
+      "rhythm": "Yeni tahta",
+      "template_id": "big_01",
+      "min_moves": [
+        7,
+        12
+      ],
+      "difficulty": [
+        2,
+        5
+      ]
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "pois": 1,
+      "blocked": 0.08,
+      "slack": 4,
+      "rhythm": "Pekiştirme",
+      "template_id": "big_02",
+      "dunes": 0.2,
+      "oases": 1,
+      "min_moves": [
+        8,
+        13
+      ],
+      "difficulty": [
+        3,
+        6
+      ]
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "pois": 1,
+      "blocked": 0.08,
+      "slack": 4,
+      "rhythm": "Seçim",
+      "template_id": "choice_03",
+      "dunes": 0.2,
+      "need_alternative": true,
+      "min_moves": [
+        8,
+        13
+      ],
+      "difficulty": [
+        3,
+        6
+      ]
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "pois": 1,
+      "blocked": 0.08,
+      "slack": 4,
+      "rhythm": "Nehir",
+      "template_id": "big_river_01",
+      "river": true,
+      "river_meander": 0.4,
+      "min_moves": [
+        8,
+        14
+      ],
+      "difficulty": [
+        3,
+        6
+      ]
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "pois": 2,
+      "blocked": 0.08,
+      "slack": 3,
+      "rhythm": "Mini sınav",
+      "template_id": "quiz_02",
+      "dunes": 0.25,
+      "oases": 1,
+      "junction": true,
+      "min_moves": [
+        9,
+        15
+      ],
+      "difficulty": [
+        4,
+        6
+      ]
+    },
+    {
+      "spare_straight": 2,
+      "spare_corner": 2,
+      "pois": 0,
+      "blocked": 0.04,
+      "slack": 6,
+      "rhythm": "Rahatlama",
+      "template_id": "relax_05",
+      "min_moves": [
+        5,
+        9
+      ],
+      "difficulty": [
+        1,
+        3
+      ]
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "pois": 1,
+      "blocked": 0.08,
+      "slack": 4,
+      "rhythm": "Birleştirme",
+      "template_id": "combo_09",
+      "dunes": 0.25,
+      "oases": 1,
+      "river": true,
+      "min_moves": [
+        9,
+        15
+      ],
+      "difficulty": [
+        4,
+        6
+      ]
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "pois": 2,
+      "blocked": 0.12,
+      "slack": 2,
+      "rhythm": "Zor bölüm",
+      "template_id": "hard_03",
+      "dunes": 0.3,
+      "min_moves": [
+        9,
+        16
+      ],
+      "difficulty": [
+        5,
+        7
+      ]
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "pois": 1,
+      "blocked": 0.08,
+      "slack": 4,
+      "rhythm": "Final provası",
+      "template_id": "final_prep_03",
+      "dunes": 0.2,
+      "oases": 2,
+      "junction": true,
+      "min_moves": [
+        8,
+        15
+      ],
+      "difficulty": [
+        4,
+        6
+      ]
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "pois": 2,
+      "blocked": 0.08,
+      "slack": 3,
+      "rhythm": "Demo finali",
+      "template_id": "final_04",
+      "dunes": 0.25,
+      "oases": 1,
+      "river": true,
+      "junction": true,
+      "min_moves": [
+        10,
+        17
+      ],
+      "difficulty": [
+        5,
+        8
+      ],
+      "tries": 1500
+    }
+  ]
+}

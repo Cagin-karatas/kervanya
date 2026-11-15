@@ -24,17 +24,58 @@ static func bake(d: Dictionary) -> Dictionary:
 	# Pratik minimum: çözüm sırasıyla oynandığında otomatik yönlendirme sonrası gereken
 	# döndürmeler dahil hamle sayısı. Üç yıldız bununla garanti edilir.
 	var practical := practical_moves(level, res["placements"])
+	var via_oasis := false
+	# Vahalı bölümde vahadan geçen rota da denenir; bonus sayesinde net olarak daha ucuzsa limit ona göre kurulur.
+	if not level.oasis_cells.is_empty():
+		var via := src.duplicate(true)
+		for o in level.oasis_cells:
+			via["points_of_interest"].append([o.x, o.y])
+		via["oasis_cells"] = []
+		var vres := RouteSolver.solve(LevelData.from_dict(via))
+		if vres["solvable"]:
+			var p2 := practical_moves(level, vres["placements"])
+			if p2 < practical:
+				via_oasis = true
+				practical = p2
+				res = vres
+				# Net en kısa: vaha bonusu düşülmüş bedel (doğrulama ve zorluk net hamleyle çalışır).
+				min_moves = maxi(1, int(vres["min_moves"]) - LevelData.OASIS_BONUS * level.oasis_cells.size())
+	# Rota vahaya kendiliğinden değiyorsa bonus pratik hamleyi düşürür; en kısa da net olarak verilir.
+	min_moves = mini(min_moves, practical)
 	var slack: int = int(d.get("move_slack", 4))
 	var out := d.duplicate(true)
 	out["minimum_solution_moves"] = min_moves
-	out["move_limit"] = practical + slack
+	var limit := practical + slack
+	# Vahalı rotada bonus vahaya varınca gelir; o ana kadar hamle yetmeli. Gerekirse limit artırılır.
+	while limit < practical + slack + 6 and not _plays_within(level, res["placements"], limit):
+		limit += 1
+	out["move_limit"] = limit
 	out["star_thresholds"] = [practical + ceili(slack * 0.4), practical + ceili(slack * 0.75)]
 	var sol := []
 	for p in res["placements"]:
 		sol.append({"cell": [p["cell"].x, p["cell"].y], "type": TileDefs.TYPE_NAMES[p["type"]], "rot": p["rot"]})
+	if via_oasis:
+		out["oasis_route"] = true
+	else:
+		out.erase("oasis_route")
 	out["solution"] = sol
 	return {"ok": true, "data": out, "errors": PackedStringArray(), "min_moves": min_moves,
 			"practical": practical, "nodes": res["nodes"]}
+
+
+static func _plays_within(level: LevelData, placements: Array, limit: int) -> bool:
+	var m := BoardModel.new(level, limit)
+	for p in placements:
+		if m.is_complete():
+			return true
+		if not m.place_from_tray(p["type"], p["cell"]):
+			return false
+		var guard := 0
+		while m.cell_mask(p["cell"]) != TileDefs.mask_of(p["type"], p["rot"]) and guard < 4:
+			if not m.rotate_tile(p["cell"]):
+				return false
+			guard += 1
+	return m.is_complete()
 
 
 static func practical_moves(level: LevelData, placements: Array) -> int:
@@ -45,13 +86,14 @@ static func practical_moves(level: LevelData, placements: Array) -> int:
 		while m.cell_mask(p["cell"]) != TileDefs.mask_of(p["type"], p["rot"]) and guard < 4:
 			m.rotate_tile(p["cell"])
 			guard += 1
-	return m.moves_used
+	return m.net_moves()
 
 
 ## Aynı seed ve ayarlar her cihazda aynı bölümü üretir.
 ## opts: blocked (0-0.4 kapalı kare oranı), pois (pazar sayısı), spare_straight, spare_corner, move_slack,
 ##       junction (kavşak kullanılabilir), spare_junction,
-##       river (tahtayı kesen nehir), river_meander (0-1 kıvrım olasılığı), spare_bridge
+##       river (tahtayı kesen nehir), river_meander (0-1 kıvrım olasılığı), spare_bridge,
+##       dunes (0-0.5 derin kum oranı), oases (vaha sayısı)
 static func generate(seed: int, w: int, h: int, opts: Dictionary = {}) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
@@ -85,12 +127,30 @@ static func generate(seed: int, w: int, h: int, opts: Dictionary = {}) -> Dictio
 					taken[c] = true
 					pois.append([c.x, c.y])
 					break
+		var oases := []
+		for i in range(int(opts.get("oases", 0))):
+			for k in range(8):
+				var c := Vector2i(rng.randi_range(1, w - 2), rng.randi_range(1, h - 2))
+				if not taken.has(c) and not river.has(c):
+					taken[c] = true
+					oases.append([c.x, c.y])
+					break
 		var blocked := []
 		for y in range(h):
 			for x in range(w):
 				var c := Vector2i(x, y)
 				if not taken.has(c) and not river.has(c) and rng.randf() < density:
 					blocked.append([x, y])
+					taken[c] = true
+		# Derin kum: eski bölümlerin seed sırası bozulmasın diye yalnız istenince çekilir.
+		var dunes := []
+		var dune_p := clampf(float(opts.get("dunes", 0.0)), 0.0, 0.5)
+		if dune_p > 0.0:
+			for y in range(h):
+				for x in range(w):
+					var c := Vector2i(x, y)
+					if not taken.has(c) and not river.has(c) and rng.randf() < dune_p:
+						dunes.append([x, y])
 		var river_list := []
 		for c in river:
 			river_list.append([c.x, c.y])
@@ -106,6 +166,10 @@ static func generate(seed: int, w: int, h: int, opts: Dictionary = {}) -> Dictio
 		}
 		if use_river:
 			d["river_cells"] = river_list
+		if not dunes.is_empty():
+			d["dune_cells"] = dunes
+		if not oases.is_empty():
+			d["oasis_cells"] = oases
 		var first := bake(d)
 		if not first["ok"]:
 			continue
@@ -216,7 +280,9 @@ static func board_key(l: LevelData) -> String:
 	p.sort()
 	var r := l.river_cells.duplicate()
 	r.sort()
-	return "%dx%d|%s|%s|%s|%s|%s|%s" % [l.grid_width, l.grid_height, l.start_cell, l.goal_cell, b, p, r, l.tile_pool]
+	var du := l.dune_cells.duplicate()
+	du.sort()
+	return "%dx%d|%s|%s|%s|%s|%s|%s|%s|%s" % [l.grid_width, l.grid_height, l.start_cell, l.goal_cell, b, p, r, l.tile_pool, du, l.oasis_cells]
 
 
 ## Plan §7 zorluk bileşenleri (her biri 0-2): rota, hamle, tahta, hedef, mekanik (parça havuzu darlığı).
@@ -226,7 +292,8 @@ static func difficulty_components(d: Dictionary) -> Dictionary:
 	var min_moves := int(d.get("minimum_solution_moves", 0))
 	var slack := int(d.get("move_slack", 4))
 	# Nehir kareleri yalnız köprüye açık olduğundan tahtayı yarım kapalı kare kadar daraltır.
-	var density: float = (float(d.get("blocked_cells", []).size()) + 0.5 * float(d.get("river_cells", []).size())) / float(w * h)
+	var density: float = (float(d.get("blocked_cells", []).size()) + 0.5 * float(d.get("river_cells", []).size())
+			+ 0.3 * float(d.get("dune_cells", []).size())) / float(w * h)
 	var pois: int = d.get("points_of_interest", []).size()
 	var pool := 0
 	for k in d.get("tile_pool", {}):

@@ -32,6 +32,7 @@ func default_data() -> Dictionary:
 		"content_pack_version": 1,
 		"purchase_entitlements": [],
 		"test_tester": 1,
+		"ads": {},
 	}
 
 

@@ -28,7 +28,21 @@ func _ready() -> void:
 			if int(j.get("trade_goods", 0)) > 0:
 				lines.append(tr("TRADE_GOODS") % int(j.get("trade_goods", 0)))
 		lines.append(tr("GOLD_TOTAL") % int(GameState.data["currencies"].get("gold", 0)))
-		box.add_child(UiKit.label("\n".join(lines), 36, UiKit.TEXT))
+		var gold_label := UiKit.label("\n".join(lines), 36, UiKit.TEXT)
+		box.add_child(gold_label)
+		# Reklamla yolculuk altınını ikiye katlama (sonuç başına bir kez)
+		var jg := int(j.get("gold", 0))
+		if jg > 0 and not r.get("doubled", false) and AdsService.can_offer("journey_double"):
+			AnalyticsService.track("ad_offer", {"placement": "journey_double", "level_number": idx + 1})
+			_double_gold = jg
+			_double_btn = UiKit.button(tr("AD_DOUBLE") % jg, _on_double, 120)
+			_gold_label = gold_label
+			_lines = lines
+			var dbl := _double_btn
+			if Art.tex("ui/ad.png") != null:
+				dbl.icon = Art.tex("ui/ad.png")
+				dbl.expand_icon = true
+			box.add_child(dbl)
 	var spacer := Control.new()
 	spacer.custom_minimum_size.y = 60
 	box.add_child(spacer)
@@ -42,6 +56,25 @@ func _ready() -> void:
 		box.add_child(UiKit.button(town_text, SceneRouter.goto_town, 140))
 	box.add_child(UiKit.button(tr("RETRY"), SceneRouter.goto_level.bind(idx), 140))
 	box.add_child(UiKit.button(tr("MENU"), SceneRouter.goto_menu, 140))
+
+
+var _double_btn: Button
+var _double_gold := 0
+var _gold_label: Label
+var _lines := PackedStringArray()
+
+
+func _on_double() -> void:
+	_double_btn.disabled = true
+	if await AdsService.show_rewarded("journey_double"):
+		GameState.add_gold(_double_gold)
+		GameState.last_result["doubled"] = true
+		_double_btn.visible = false
+		_lines[_lines.size() - 1] = tr("GOLD_TOTAL") % int(GameState.data["currencies"].get("gold", 0))
+		_lines.insert(_lines.size() - 1, tr("AD_DOUBLED") % _double_gold)
+		_gold_label.text = "\n".join(_lines)
+	else:
+		_double_btn.disabled = false
 
 
 func _play_stars(n: int) -> void:

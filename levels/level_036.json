@@ -1,0 +1,128 @@
+{
+  "level_id": "w1_c2_l036",
+  "content_version": 1,
+  "world_id": 1,
+  "chapter_id": 2,
+  "grid_width": 7,
+  "grid_height": 7,
+  "start_cell": [
+    6,
+    5
+  ],
+  "goal_cell": [
+    0,
+    6
+  ],
+  "blocked_cells": [
+    [
+      5,
+      3
+    ],
+    [
+      5,
+      4
+    ]
+  ],
+  "points_of_interest": [],
+  "tile_pool": {
+    "straight": 6,
+    "corner": 4
+  },
+  "move_slack": 6,
+  "difficulty_score": 1,
+  "rhythm": "Rahatlama",
+  "template_id": "relax_03",
+  "tutorial_key": "",
+  "assist_after_fail_count": 3,
+  "seed": 8100,
+  "dune_cells": [
+    [
+      2,
+      0
+    ],
+    [
+      2,
+      1
+    ],
+    [
+      4,
+      1
+    ],
+    [
+      6,
+      1
+    ],
+    [
+      4,
+      2
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      4,
+      3
+    ],
+    [
+      2,
+      6
+    ]
+  ],
+  "minimum_solution_moves": 6,
+  "move_limit": 13,
+  "star_thresholds": [
+    10,
+    12
+  ],
+  "solution": [
+    {
+      "cell": [
+        5,
+        5
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        4,
+        5
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        3,
+        5
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        2,
+        5
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        1,
+        5
+      ],
+      "type": "corner",
+      "rot": 1
+    },
+    {
+      "cell": [
+        1,
+        6
+      ],
+      "type": "corner",
+      "rot": 3
+    }
+  ]
+}

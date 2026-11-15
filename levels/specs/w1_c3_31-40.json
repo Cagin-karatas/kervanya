@@ -1,0 +1,208 @@
+{
+  "comment": "Dünya 1 / Kum Denizi, bölüm 31-40. Derin kum 31'de, vaha 35'te öğretilir.",
+  "start_number": 31,
+  "grid": [
+    7,
+    7
+  ],
+  "seed_base": 3100,
+  "levels": [
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "pois": 0,
+      "blocked": 0.08,
+      "slack": 5,
+      "rhythm": "Öğretim: derin kum",
+      "template_id": "dune_01",
+      "dunes": 0.2,
+      "need_dune": true,
+      "min_moves": [
+        6,
+        10
+      ],
+      "difficulty": [
+        1,
+        4
+      ],
+      "tutorial_key": "TUT_DUNE"
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "pois": 0,
+      "blocked": 0.08,
+      "slack": 4,
+      "rhythm": "Pekiştirme",
+      "template_id": "dune_02",
+      "dunes": 0.28,
+      "need_dune": true,
+      "min_moves": [
+        7,
+        11
+      ],
+      "difficulty": [
+        2,
+        5
+      ]
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "pois": 1,
+      "blocked": 0.08,
+      "slack": 4,
+      "rhythm": "Pekiştirme",
+      "template_id": "dune_03",
+      "dunes": 0.3,
+      "min_moves": [
+        8,
+        12
+      ],
+      "difficulty": [
+        3,
+        5
+      ]
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "pois": 0,
+      "blocked": 0.08,
+      "slack": 4,
+      "rhythm": "Seçim",
+      "template_id": "choice_02",
+      "dunes": 0.25,
+      "need_alternative": true,
+      "min_moves": [
+        7,
+        12
+      ],
+      "difficulty": [
+        3,
+        5
+      ]
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "pois": 0,
+      "blocked": 0.08,
+      "slack": 3,
+      "rhythm": "Öğretim: vaha",
+      "template_id": "oasis_01",
+      "dunes": 0.15,
+      "oases": 1,
+      "need_oasis": true,
+      "min_moves": [
+        4,
+        10
+      ],
+      "difficulty": [
+        2,
+        5
+      ],
+      "tutorial_key": "TUT_OASIS",
+      "tries": 1500
+    },
+    {
+      "spare_straight": 2,
+      "spare_corner": 2,
+      "pois": 0,
+      "blocked": 0.04,
+      "slack": 6,
+      "rhythm": "Rahatlama",
+      "template_id": "relax_03",
+      "dunes": 0.1,
+      "min_moves": [
+        4,
+        8
+      ],
+      "difficulty": [
+        1,
+        3
+      ]
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "pois": 1,
+      "blocked": 0.08,
+      "slack": 3,
+      "rhythm": "Birleştirme",
+      "template_id": "combo_04",
+      "dunes": 0.25,
+      "oases": 1,
+      "min_moves": [
+        6,
+        12
+      ],
+      "difficulty": [
+        4,
+        6
+      ]
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "pois": 1,
+      "blocked": 0.08,
+      "slack": 4,
+      "rhythm": "Birleştirme: kavşak",
+      "template_id": "combo_05",
+      "dunes": 0.2,
+      "junction": true,
+      "need_junction": true,
+      "min_moves": [
+        6,
+        12
+      ],
+      "difficulty": [
+        4,
+        6
+      ]
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "pois": 0,
+      "blocked": 0.08,
+      "slack": 4,
+      "rhythm": "Birleştirme: nehir",
+      "template_id": "combo_06",
+      "dunes": 0.2,
+      "oases": 1,
+      "river": true,
+      "river_meander": 0.3,
+      "min_moves": [
+        7,
+        13
+      ],
+      "difficulty": [
+        4,
+        6
+      ]
+    },
+    {
+      "spare_straight": 1,
+      "spare_corner": 1,
+      "pois": 2,
+      "blocked": 0.1,
+      "slack": 3,
+      "rhythm": "Orta final",
+      "template_id": "midfinal_02",
+      "dunes": 0.25,
+      "oases": 1,
+      "junction": true,
+      "min_moves": [
+        8,
+        14
+      ],
+      "difficulty": [
+        5,
+        7
+      ],
+      "tries": 1500
+    }
+  ]
+}
