@@ -13,6 +13,9 @@ var info_label: Label
 var _level_number := 1
 var _started_ms := 0
 var _ending := false
+const COUNT_STEP := 0.55
+var _countdown := COUNT_STEP * 4.0
+var _count_label: Label
 
 
 func _ready() -> void:
@@ -72,6 +75,17 @@ func _ready() -> void:
 	info_label = UiKit.label(tr("JOURNEY_HELP"), 32, UiKit.MUTED)
 	box.add_child(info_label)
 
+	_count_label = UiKit.label("3", 200, UiKit.ACCENT)
+	_count_label.add_theme_color_override("font_outline_color", Color(0.2, 0.1, 0.05))
+	_count_label.add_theme_constant_override("outline_size", 24)
+	_count_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_count_label.custom_minimum_size = Vector2(700, 300)
+	_count_label.position = Vector2(-350, -150)
+	_count_label.pivot_offset = Vector2(350, 150)
+	_count_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_count_label)
+	if GameState.test_level != null or OS.has_feature("editor_test"):
+		_countdown = 0.0
 	_started_ms = Time.get_ticks_msec()
 	AudioManager.play_music("journey")
 	AnalyticsService.track("journey_start", {"level_number": _level_number, "difficulty": diff})
@@ -81,17 +95,35 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _ending:
 		return
+	# Başta 3-2-1 geri sayım: kervan bekler, oyuncu parmağını yerleştirebilir.
+	if _countdown > 0.0:
+		_countdown -= delta
+		var n := ceili(_countdown / COUNT_STEP) - 1
+		_count_label.text = str(n) if n >= 1 else tr("JOURNEY_GO")
+		_count_label.scale = Vector2.ONE * (1.0 + 0.4 * fmod(_countdown, COUNT_STEP) / COUNT_STEP)
+		if _countdown <= 0.0:
+			_count_label.visible = false
+		_refresh()
+		return
 	for e in model.step(minf(delta, 0.05)):
+		var at: Vector2 = e.get("pos", model.pos)
 		match e["type"]:
 			"coin":
 				AudioManager.play_sfx("journey_coin", 0.05)
+				view.popup("+1", at, UiKit.ACCENT)
 			"goods":
 				AudioManager.play_sfx("journey_rare")
+				view.popup(tr("JOURNEY_NEW_CAMEL"), at, Color("#ffd27a"))
 			"water", "oasis":
 				AudioManager.play_sfx("journey_boost")
+				view.popup(tr("JOURNEY_WATER"), at, Color("#8fd3ff"))
 			"hit":
 				AudioManager.play_sfx("journey_hit")
 				AudioManager.vibrate(60)
+				view.popup(tr("JOURNEY_LOST_CAMEL"), at, Color("#ff8a7a"))
+				view.shake = 1.0
+			"gate":
+				view.popup(tr("JOURNEY_DONE"), at, UiKit.ACCENT)
 		if e["type"] == "hit":
 			view.flash = 1.0
 			AnalyticsService.track("journey_hit", {"level_number": _level_number, "hits": model.hits})

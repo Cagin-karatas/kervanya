@@ -7,6 +7,11 @@ var stars: int = 0:
 		stars = v
 		queue_redraw()
 var star_size: float = 56.0
+## Animasyon: 0..3 arası; i. yıldız reveal > i olunca büyüyerek belirir. -1 = animasyonsuz.
+var reveal: float = -1.0:
+	set(v):
+		reveal = v
+		queue_redraw()
 
 
 func _init(p_stars: int = 0, p_size: float = 56.0) -> void:
@@ -21,10 +26,22 @@ func _draw() -> void:
 	var start_x := (size.x - gap * 2.0) / 2.0
 	for i in range(3):
 		var center := Vector2(start_x + gap * i, size.y / 2.0)
-		var t := Art.tex("ui/star_full.png" if i < stars else "ui/star_empty.png")
+		var full := i < stars
+		var sc := 1.0
+		if reveal >= 0.0 and full:
+			var k := clampf(reveal - i, 0.0, 1.0)
+			full = k > 0.0
+			# Belirirken büyüyüp yerine oturur.
+			sc = 0.0 if k <= 0.0 else (1.0 + 0.35 * sin(k * PI)) * minf(1.0, k * 2.5)
+		var es := Art.tex("ui/star_empty.png")
+		if es != null and not full or (es != null and sc < 1.0):
+			Art.draw_fit(self, es, Rect2(center - Vector2(star_size, star_size) * 0.55, Vector2(star_size, star_size) * 1.1),
+					1.0, Color(1, 1, 1, 0.55))
+		var t := Art.tex("ui/star_full.png")
 		if t != null:
-			Art.draw_fit(self, t, Rect2(center - Vector2(star_size, star_size) * 0.55, Vector2(star_size, star_size) * 1.1),
-					1.0, Color.WHITE if i < stars else Color(1, 1, 1, 0.55))
+			if full and sc > 0.0:
+				var half := Vector2(star_size, star_size) * 0.55 * sc
+				Art.draw_fit(self, t, Rect2(center - half, half * 2.0), 1.0)
 			continue
 		var col := UiKit.ACCENT if i < stars else Color(1, 1, 1, 0.18)
 		draw_colored_polygon(_star_points(center, star_size * 0.5, star_size * 0.22), col)

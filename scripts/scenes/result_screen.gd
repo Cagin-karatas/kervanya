@@ -14,7 +14,14 @@ func _ready() -> void:
 		_play_stars(int(r.get("stars", 0)))
 		var stars := StarRow.new(r.get("stars", 0), 110.0)
 		stars.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		stars.reveal = 0.0
 		box.add_child(stars)
+		var n := int(r.get("stars", 0))
+		var tw := create_tween()
+		tw.tween_interval(0.2)
+		for i in range(n):
+			tw.tween_property(stars, "reveal", float(i + 1), 0.22)
+			tw.tween_interval(0.0)
 	box.add_child(UiKit.label(tr("MOVES_USED") % r.get("moves_used", 0), 40, UiKit.MUTED))
 	if won:
 		var gold: int = int(r.get("gold_puzzle", 0))
@@ -28,7 +35,21 @@ func _ready() -> void:
 			if int(j.get("trade_goods", 0)) > 0:
 				lines.append(tr("TRADE_GOODS") % int(j.get("trade_goods", 0)))
 		lines.append(tr("GOLD_TOTAL") % int(GameState.data["currencies"].get("gold", 0)))
-		var gold_label := UiKit.label("\n".join(lines), 36, UiKit.TEXT)
+		# Kazanılan altın büyük yazıyla sayarak artar.
+		var gain_row := HBoxContainer.new()
+		gain_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		gain_row.add_theme_constant_override("separation", 16)
+		var gicon := UiKit.icon("ui/gold.png", 90)
+		if gicon != null:
+			gain_row.add_child(gicon)
+		var gain := UiKit.label("+0", 76, UiKit.ACCENT)
+		gain.autowrap_mode = TextServer.AUTOWRAP_OFF
+		gain_row.add_child(gain)
+		box.add_child(gain_row)
+		var count_tw := create_tween()
+		count_tw.tween_interval(0.3 + 0.24 * int(r.get("stars", 0)))
+		count_tw.tween_method(func(v: float) -> void: gain.text = "+%d" % int(round(v)), 0.0, float(gold), 0.7)
+		var gold_label := UiKit.label("\n".join(lines), 32, UiKit.TEXT)
 		box.add_child(gold_label)
 		# Reklamla yolculuk altınını ikiye katlama (sonuç başına bir kez)
 		var jg := int(j.get("gold", 0))

@@ -60,5 +60,24 @@ func play_test_level(level: LevelData) -> void:
 	_change(PUZZLE)
 
 
+var _fade: ColorRect
+var _tween: Tween
+
+
+## Ekran geçişi: kısa kararma, sahne değişimi, açılma. Girdi engellenmez.
 func _change(path: String) -> void:
-	get_tree().change_scene_to_file.call_deferred(path)
+	if _fade == null:
+		var layer := CanvasLayer.new()
+		layer.layer = 90
+		add_child(layer)
+		_fade = ColorRect.new()
+		_fade.color = Color(0.1, 0.06, 0.03, 0.0)
+		_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(_fade)
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+	_tween = create_tween()
+	_tween.tween_property(_fade, "color:a", 1.0, 0.12)
+	_tween.tween_callback(func() -> void: get_tree().change_scene_to_file(path))
+	_tween.tween_property(_fade, "color:a", 0.0, 0.18)

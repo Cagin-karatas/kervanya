@@ -7,6 +7,12 @@ extends Control
 signal board_changed
 signal rejected(reason: String)
 signal picked
+signal route_done
+
+const POP_MS := 260
+const DUST_MS := 420
+const SWEEP_MS := 500
+const WALK_MS := 1100
 
 const COL_BOARD := Color("#3a332d")
 const COL_CELL := Color("#e9dfcf")
@@ -38,6 +44,10 @@ var _origin := Vector2.ZERO
 var _tray_rect := Rect2()
 var _slot_rects: Dictionary = {}  # type -> Rect2
 var _press: Dictionary = {}
+var _pops: Dictionary = {}      # hücre -> başlangıç (ms): yerleşince zıplama
+var _dust: Array = []           # [{pos, t0}]
+var _route: Array[Vector2i] = []
+var _route_t0 := -1
 var _drag: Dictionary = {}
 
 ## Öğretim ipuçları: "drag" = tahta boşken tepsiden kareye giden el animasyonu,
@@ -210,9 +220,17 @@ func _on_release(pos: Vector2) -> void:
 		changed = model.rotate_tile(_press["cell"])
 		if not changed:
 			rejected.emit("no_moves")
+	var pop_cell := Vector2i(-1, -1)
+	if changed:
+		if _drag.get("source") == "tray" or _drag.get("source") == "board":
+			pop_cell = cell_at(pos + ghost_offset())
+		elif _press.get("source") == "board":
+			pop_cell = _press["cell"]
 	cancel_interaction()
 	if changed:
 		_hint_until_ms = 0
+		if pop_cell.x >= 0 and model.has_tile(pop_cell):
+			_pop(pop_cell)
 		board_changed.emit()
 
 
@@ -296,7 +314,11 @@ func _draw() -> void:
 		if c == drag_from:
 			continue
 		var t: Dictionary = model.tiles[c]
-		_draw_tile(cell_rect(c), t["type"], TileDefs.mask_of(t["type"], t["rot"]),
+		var tr_rect := cell_rect(c)
+		var ps := _pop_scale(c)
+		if ps != 1.0:
+			tr_rect = tr_rect.grow(tr_rect.size.x * (ps - 1.0) / 2.0)
+		_draw_tile(tr_rect, t["type"], TileDefs.mask_of(t["type"], t["rot"]),
 				Color.WHITE if connected.has(c) else MOD_UNLIT)
 
 	_draw_hub(lvl.start_cell, COL_START, "start", true)
@@ -308,6 +330,8 @@ func _draw() -> void:
 		if not model.oasis_reached(o):
 			_draw_chip(cell_rect(o), "+%d" % LevelData.OASIS_BONUS, COL_OASIS)
 
+	_draw_dust()
+	_draw_route_anim()
 	_draw_tray()
 	_draw_tutorial()
 
@@ -568,8 +592,126 @@ func play_drag_hint(cycles: int = 2) -> void:
 
 
 func _process(_delta: float) -> void:
-	if model != null and (_drag_hint_active() or _rotate_hint_cell().x >= 0 or not model.level.river_cells.is_empty()):
+	if model != null and (_drag_hint_active() or _rotate_hint_cell().x >= 0 or not model.level.river_cells.is_empty()
+			or not _pops.is_empty() or not _dust.is_empty() or _route_t0 >= 0):
 		queue_redraw()
+
+
+# ---------------------------------------------------------------- animasyonlar
+
+## Parça yerine oturunca küçük zıplama ve toz bulutu.
+func _pop(c: Vector2i) -> void:
+	var now := Time.get_ticks_msec()
+	_pops[c] = now
+	_dust.append({"pos": cell_rect(c).get_center(), "t0": now})
+
+
+func _pop_scale(c: Vector2i) -> float:
+	if not _pops.has(c):
+		return 1.0
+	var t := float(Time.get_ticks_msec() - int(_pops[c])) / POP_MS
+	if t >= 1.0:
+		_pops.erase(c)
+		return 1.0
+	return 1.0 + 0.16 * sin(t * PI) * (1.0 - t * 0.4)
+
+
+func _draw_dust() -> void:
+	var now := Time.get_ticks_msec()
+	var keep: Array = []
+	for d in _dust:
+		var t := float(now - int(d["t0"])) / DUST_MS
+		if t >= 1.0:
+			continue
+		keep.append(d)
+		for k in range(6):
+			var a := TAU * k / 6.0 + 0.4
+			var p: Vector2 = d["pos"] + Vector2(cos(a), sin(a) * 0.6) * _cell * (0.32 + 0.3 * t)
+			draw_circle(p, _cell * 0.07 * (1.0 - t), Color(0.93, 0.85, 0.7, 0.7 * (1.0 - t)))
+	_dust = keep
+
+
+## Rota tamamlanınca: yol baştan sona ışıldar, sonra kervan köyden şehre yürür. Bitince route_done.
+func play_route() -> void:
+	_route = _route_path()
+	input_locked = true
+	if _route.size() < 2:
+		route_done.emit.call_deferred()
+		return
+	_route_t0 = Time.get_ticks_msec()
+
+
+func is_playing_route() -> bool:
+	return _route_t0 >= 0
+
+
+## Köyden hedefe giden hücre dizisi (bağlı rota ağacında genişlik öncelikli arama).
+func _route_path() -> Array[Vector2i]:
+	var lvl := model.level
+	var parent := {lvl.start_cell: lvl.start_cell}
+	var queue: Array[Vector2i] = [lvl.start_cell]
+	while not queue.is_empty():
+		var cur: Vector2i = queue.pop_front()
+		if cur == lvl.goal_cell:
+			break
+		var m := model.cell_mask(cur)
+		for d in TileDefs.DIRS:
+			if m & d == 0:
+				continue
+			var n: Vector2i = cur + TileDefs.dir_offset(d)
+			if parent.has(n) or not model.in_bounds(n):
+				continue
+			if model.cell_mask(n) & TileDefs.opposite(d):
+				parent[n] = cur
+				queue.append(n)
+	var out: Array[Vector2i] = []
+	if not parent.has(lvl.goal_cell):
+		return out
+	var c := lvl.goal_cell
+	while c != lvl.start_cell:
+		out.push_front(c)
+		c = parent[c]
+	out.push_front(lvl.start_cell)
+	return out
+
+
+func _draw_route_anim() -> void:
+	if _route_t0 < 0:
+		return
+	var el := Time.get_ticks_msec() - _route_t0
+	var n := _route.size()
+	# Işık süpürmesi
+	var lit := clampf(float(el) / SWEEP_MS, 0.0, 1.0) * n
+	for i in range(n):
+		if i > lit:
+			break
+		var a := clampf(lit - i, 0.0, 1.0)
+		var c := cell_rect(_route[i]).get_center()
+		draw_circle(c, _cell * 0.42, Color(1.0, 0.85, 0.4, 0.16 * a))
+		draw_circle(c, _cell * 0.26, Color(1.0, 0.92, 0.6, 0.22 * a))
+	# Kervan yürüyüşü
+	var wt := clampf(float(el - SWEEP_MS) / WALK_MS, 0.0, 1.0)
+	if el >= SWEEP_MS:
+		var f := wt * (n - 1)
+		var i0 := mini(int(f), n - 2)
+		var k := f - i0
+		var a := cell_rect(_route[i0]).get_center()
+		var b := cell_rect(_route[i0 + 1]).get_center()
+		var p := a.lerp(b, k)
+		var ang := (b - a).angle()
+		var t := Art.tex("caravan/camel_top.png")
+		if t == null:
+			t = Art.tex("caravan/topdown.png")
+		var bob := sin(float(el) / 70.0) * _cell * 0.02
+		if t != null:
+			var ts := t.get_size()
+			var h := _cell * 0.95
+			Art.draw_rotated(self, t, p + Vector2(0, bob), Vector2(h * ts.x / ts.y, h), ang + PI / 2.0)
+		else:
+			draw_circle(p, _cell * 0.2, Color("#b07a45"))
+	if el >= SWEEP_MS + WALK_MS + 150:
+		_route_t0 = -1
+		route_done.emit()
 
 
 func _drag_hint_active() -> bool:

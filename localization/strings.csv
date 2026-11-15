@@ -106,3 +106,7 @@ PRIVACY_CURRENT,Anonymous statistics: %s,Anonim istatistik: %s
 PRIVACY_TURN_OFF,Turn statistics off,İstatistiği kapat
 PRIVACY_TURN_ON,Turn statistics on,İstatistiği aç
 JOURNEY_CAMELS,Camels: %d · Hits: %d/%d,Deve: %d · Çarpma: %d/%d
+JOURNEY_GO,Go!,Yola!
+JOURNEY_NEW_CAMEL,+1 camel,+1 deve
+JOURNEY_WATER,Water!,Su!
+JOURNEY_LOST_CAMEL,-1 camel,-1 deve

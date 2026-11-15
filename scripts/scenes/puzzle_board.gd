@@ -197,7 +197,12 @@ func _finish(won: bool) -> void:
 			AnalyticsService.track("tutorial_complete", _ev())
 	else:
 		AnalyticsService.track("level_fail", result)
-	await get_tree().create_timer(END_DELAY).timeout
+	if won:
+		# Rota ışıldar, kervan tahtada köyden şehre yürür; sonra yolculuk.
+		canvas.play_route()
+		await canvas.route_done
+	else:
+		await get_tree().create_timer(END_DELAY).timeout
 	if won:
 		GameState.record_win(level_index, model.net_moves(), model.undo_count)
 		if ProjectSettings.get_setting("kervanya/journey", true):
