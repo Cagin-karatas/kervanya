@@ -110,3 +110,7 @@ JOURNEY_GO,Go!,Yola!
 JOURNEY_NEW_CAMEL,+1 camel,+1 deve
 JOURNEY_WATER,Water!,Su!
 JOURNEY_LOST_CAMEL,-1 camel,-1 deve
+DAILY_TITLE,Puzzle of the day,Günün bulmacası
+DAILY_LOCKED,Puzzle of the day opens after level %d,Günün bulmacası %d. bölümden sonra açılır
+DAILY_STREAK,Streak: %d days in a row!,Seri: üst üste %d gün!
+DAILY_STREAK_SHORT,streak %d,seri %d

@@ -38,6 +38,7 @@ func _initialize() -> void:
 		"test_ad_policy",
 		"test_daily_quests",
 		"test_regions",
+		"test_daily_puzzle",
 		"test_audio_assets",
 	]
 	for t in tests:
@@ -883,6 +884,48 @@ func test_regions() -> void:
 	check(Regions.of_index(34)["key"] == "REGION_SAND", "bölüm 35 Kum Denizi'nde")
 	for r in Regions.LIST:
 		check(ResourceLoader.exists("res://assets/art/" + r["art"]), "bölge görseli var: %s" % r["art"])
+
+
+func test_daily_puzzle() -> void:
+	check(DailyPuzzle.weekday("2026-11-16") == 1, "16 Kasım 2026 pazartesi")
+	check(DailyPuzzle.weekday("2026-11-22") == 0, "22 Kasım 2026 pazar")
+	check(DailyPuzzle.yesterday("2026-03-01") == "2026-02-28", "dün hesabı ay başında")
+	var t0 := Time.get_ticks_msec()
+	var a := DailyPuzzle.generate("2026-11-16")
+	var ms := Time.get_ticks_msec() - t0
+	check(not a.is_empty(), "günün bulmacası üretildi (%d ms)" % ms)
+	print("    günün bulmacası üretim süresi: %d ms" % ms)
+	check(JSON.stringify(a) == JSON.stringify(DailyPuzzle.generate("2026-11-16")), "aynı gün aynı bulmaca")
+	check(JSON.stringify(a) != JSON.stringify(DailyPuzzle.generate("2026-11-17")), "ertesi gün farklı bulmaca")
+	for day in ["2026-11-16", "2026-11-18", "2026-11-20", "2026-11-21", "2026-11-22"]:
+		var d := DailyPuzzle.generate(day)
+		check(not d.is_empty(), "%s üretildi" % day)
+		if d.is_empty():
+			continue
+		var l := LevelData.from_dict(d)
+		check(l.validate().is_empty(), "%s şema" % day)
+		var m := BoardModel.new(l)
+		for p in l.solution:
+			if m.is_complete():
+				break
+			m.place_from_tray(p["type"], p["cell"])
+			var g := 0
+			while m.cell_mask(p["cell"]) != TileDefs.mask_of(p["type"], p["rot"]) and g < 4 and not m.is_finished():
+				m.rotate_tile(p["cell"])
+				g += 1
+		check(m.is_complete() and l.stars_for(m.net_moves()) == 3, "%s çözümle 3 yıldız" % day)
+	# Seri
+	var st := {}
+	DailyPuzzle.ensure_day(st, "2026-11-16")
+	check(DailyPuzzle.record_win(st, "2026-11-16", 3) == DailyPuzzle.BASE_REWARD + DailyPuzzle.STREAK_BONUS, "ilk gün ödül + seri 1")
+	check(DailyPuzzle.record_win(st, "2026-11-16", 2) == 0 and int(st["stars"]) == 3, "aynı gün ikinci ödül yok, en iyi yıldız kalır")
+	DailyPuzzle.ensure_day(st, "2026-11-17")
+	DailyPuzzle.record_win(st, "2026-11-17", 1)
+	check(int(st["streak"]) == 2, "üst üste iki gün: seri 2")
+	DailyPuzzle.ensure_day(st, "2026-11-19")
+	check(int(st["streak"]) == 0, "bir gün kaçınca seri sıfır")
+	DailyPuzzle.record_win(st, "2026-11-19", 3)
+	check(int(st["streak"]) == 1, "yeniden başlayınca seri 1")
 
 
 func test_audio_assets() -> void:

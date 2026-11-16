@@ -8,7 +8,8 @@ func _ready() -> void:
 	var won: bool = r.get("won", false)
 	var box := UiKit.build_screen(self, 36, "menu")
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_child(UiKit.label(tr("LEVEL_N") % (idx + 1), 44, UiKit.MUTED))
+	var daily: bool = r.get("daily", false)
+	box.add_child(UiKit.label(tr("DAILY_TITLE") if daily else tr("LEVEL_N") % (idx + 1), 44, UiKit.MUTED))
 	box.add_child(UiKit.label(tr("WIN_TITLE") if won else tr("FAIL_TITLE"), 80, UiKit.ACCENT if won else UiKit.TEXT))
 	if won:
 		_play_stars(int(r.get("stars", 0)))
@@ -67,6 +68,13 @@ func _ready() -> void:
 	var spacer := Control.new()
 	spacer.custom_minimum_size.y = 60
 	box.add_child(spacer)
+	if daily:
+		if won:
+			box.add_child(UiKit.label(tr("DAILY_STREAK") % int(r.get("streak", 1)), 44, UiKit.ACCENT))
+		else:
+			box.add_child(UiKit.button(tr("RETRY"), GameState.start_daily, 140))
+		box.add_child(UiKit.button(tr("MENU"), SceneRouter.goto_menu, 140))
+		return
 	if won:
 		if idx + 1 < GameState.level_count():
 			box.add_child(UiKit.button(tr("NEXT"), SceneRouter.goto_level.bind(idx + 1), 140))

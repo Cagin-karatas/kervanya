@@ -18,6 +18,7 @@ func goto_menu() -> void:
 
 
 func goto_level(index: int) -> void:
+	GameState.daily_level = null
 	GameState.current_level_index = clampi(index, 0, GameState.level_count() - 1)
 	_change(PUZZLE)
 
@@ -36,6 +37,11 @@ func goto_town() -> void:
 
 func goto_settings() -> void:
 	_change(SETTINGS)
+
+
+## Günün bulmacası (GameState.daily_level dolu olmalı).
+func goto_daily() -> void:
+	_change(PUZZLE)
 
 
 func goto_quests() -> void:

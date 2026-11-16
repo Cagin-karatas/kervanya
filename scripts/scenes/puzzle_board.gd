@@ -15,12 +15,19 @@ var undo_button: Button
 var _ending := false
 var _started_ms := 0
 var _is_test := false
+var _is_daily := false
 
 
 func _ready() -> void:
 	_is_test = GameState.test_level != null
 	level_index = GameState.current_level_index
-	level = GameState.test_level if _is_test else GameState.levels[level_index]
+	_is_daily = not _is_test and GameState.daily_level != null
+	if _is_test:
+		level = GameState.test_level
+	elif _is_daily:
+		level = GameState.daily_level
+	else:
+		level = GameState.levels[level_index]
 	model = BoardModel.new(level)
 
 	var box := UiKit.build_screen(self, 20, "puzzle")
@@ -30,7 +37,8 @@ func _ready() -> void:
 	back.size_flags_horizontal = Control.SIZE_FILL
 	back.custom_minimum_size.x = 200
 	top.add_child(back)
-	var title := UiKit.label("Editör testi" if _is_test else tr("LEVEL_N") % (level_index + 1), 48)
+	var title_text := "Editör testi" if _is_test else (tr("DAILY_TITLE") if _is_daily else tr("LEVEL_N") % (level_index + 1))
+	var title := UiKit.label(title_text, 48)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title)
 	moves_label = UiKit.label("", 48, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -45,7 +53,7 @@ func _ready() -> void:
 	canvas = PuzzleCanvas.new()
 	canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	canvas.hint = level.solution
-	canvas.show_hint = not _is_test and GameState.fail_count(level_index) >= level.assist_after_fail_count
+	canvas.show_hint = not _is_test and not _is_daily and GameState.fail_count(level_index) >= level.assist_after_fail_count
 	box.add_child(canvas)
 	canvas.setup(model)
 	match level.tutorial_key:
@@ -88,7 +96,7 @@ func _ready() -> void:
 
 ## Bu bölüme ait olayların ortak parametreleri.
 func _ev(extra: Dictionary = {}) -> Dictionary:
-	var d := {"level_id": level.level_id, "level_number": level_index + 1}
+	var d := {"level_id": level.level_id, "level_number": 0 if _is_daily else level_index + 1}
 	d.merge(extra)
 	return d
 
@@ -193,7 +201,7 @@ func _finish(won: bool) -> void:
 	if won:
 		result["stars"] = level.stars_for(model.net_moves())
 		AnalyticsService.track("level_complete", result)
-		if level_index == 2:
+		if level_index == 2 and not _is_daily:
 			AnalyticsService.track("tutorial_complete", _ev())
 	else:
 		AnalyticsService.track("level_fail", result)
@@ -203,6 +211,14 @@ func _finish(won: bool) -> void:
 		await canvas.route_done
 	else:
 		await get_tree().create_timer(END_DELAY).timeout
+	if _is_daily:
+		if won:
+			GameState.record_daily_win(level.stars_for(model.net_moves()), model.net_moves())
+		else:
+			GameState.last_result = {"level_index": -1, "daily": true, "won": false, "stars": 0,
+					"moves_used": model.moves_used, "move_limit": model.move_limit}
+		SceneRouter.goto_result()
+		return
 	if won:
 		GameState.record_win(level_index, model.net_moves(), model.undo_count)
 		if ProjectSettings.get_setting("kervanya/journey", true):

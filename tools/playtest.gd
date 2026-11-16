@@ -772,6 +772,21 @@ func run_demo() -> void:
 	await tap_button(t("QUEST_CLAIM") % int(q0["reward"]))
 	check(int(gs().data["currencies"]["gold"]) == gold0 + int(q0["reward"]) and q0["claimed"], "görev ödülü alındı")
 	await shot("d4_gorev_alindi")
+	# 2b) Günün bulmacası: kilit, açma, dokunuşla çözme, seri ve ödül
+	gs().data["last_completed_level"] = 60
+	change_scene_to_file("res://scenes/level_select.tscn")
+	await wait_scene("LevelSelect")
+	await frames(3)
+	var gold_d := int(gs().data["currencies"]["gold"])
+	await tap_button(t("DAILY_TITLE"))
+	check(await wait_scene("PuzzleBoard"), "günün bulmacası açıldı")
+	await shot("d4b_gunun_bulmacasi")
+	await play_solution(current_scene)
+	check(await wait_scene("ResultScreen", 400), "günün bulmacası sonuç ekranı")
+	check(int(gs().daily_state()["streak"]) == 1 and gs().daily_state()["done"], "seri 1, bugün çözüldü")
+	check(int(gs().data["currencies"]["gold"]) > gold_d, "günün bulmacası altın verdi")
+	await create_timer(1.2).timeout
+	await shot("d4c_gunun_sonuc")
 	# 3) Reklamla devam: bölüm 2'de hamleleri bitir, teklifi kabul et (+3)
 	gs().data["last_completed_level"] = 60
 	gs().current_level_index = 1

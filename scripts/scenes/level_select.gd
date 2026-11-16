@@ -66,94 +66,46 @@ func _ready() -> void:
 		var qb := UiKit.button(qtext, SceneRouter.goto_quests, 100)
 		qb.add_theme_font_size_override("font_size", 38)
 		box.add_child(qb)
+	box.add_child(_daily_button())
 	AudioManager.play_music("town")
 	# Bölüm sayısı arttıkça liste kaydırılır; açılışta oynanacak sıradaki bölüm görünür.
 	scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 20)
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(list)
-	var focus: Control = null
+	var map := RouteMap.new()
+	map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(map)
 	var next_index := mini(int(GameState.data.get("last_completed_level", 0)), GameState.level_count() - 1)
-	for region in Regions.visible(GameState.level_count()):
-		list.add_child(_region_card(region))
-		var grid := GridContainer.new()
-		grid.columns = 4
-		grid.add_theme_constant_override("h_separation", 20)
-		grid.add_theme_constant_override("v_separation", 20)
-		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		list.add_child(grid)
-		for i in range(int(region["from"]) - 1, int(region["to"])):
-			var tile := _level_tile(i)
-			grid.add_child(tile)
-			if i == next_index:
-				focus = tile
-	if focus != null:
-		_scroll_to.call_deferred(focus)
+	map.build(GameState.level_count(), next_index)
+	map.level_pressed.connect(_on_level_pressed)
+	_scroll_to.call_deferred(map.node_control(next_index))
 
 
-## Bölge başlığı: görsel, ad, toplanan yıldız ya da kilit bilgisi.
-func _region_card(region: Dictionary) -> Control:
-	var first := int(region["from"]) - 1
-	var unlocked := GameState.is_unlocked(first)
-	var panel := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("#3a332d") if unlocked else Color("#2f2925")
-	sb.set_corner_radius_all(24)
-	sb.border_color = UiKit.ACCENT.darkened(0.3) if unlocked else Color("#4a423a")
-	sb.set_border_width_all(3)
-	sb.content_margin_left = 16
-	sb.content_margin_right = 16
-	sb.content_margin_top = 10
-	sb.content_margin_bottom = 10
-	panel.add_theme_stylebox_override("panel", sb)
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 20)
-	panel.add_child(row)
-	var art := UiKit.icon(region["art"], 110)
-	if art != null:
-		art.modulate = Color.WHITE if unlocked else Color(0.4, 0.38, 0.36)
-		row.add_child(art)
-	var col := VBoxContainer.new()
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(col)
-	var name_label := UiKit.label(tr(region["key"]), 46, UiKit.ACCENT if unlocked else UiKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
-	col.add_child(name_label)
-	var stars := 0
-	for i in range(first, int(region["to"])):
-		stars += GameState.stars_for_level(i)
-	var total := (int(region["to"]) - first) * 3
-	var info := tr("REGION_STARS") % [stars, total, int(region["from"]), int(region["to"])] if unlocked \
-			else tr("REGION_LOCKED") % first
-	col.add_child(UiKit.label(info, 30, UiKit.TEXT if unlocked else UiKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
-	return panel
+## Günün bulmacası düğmesi: seri ve bugün çözülüp çözülmediği.
+func _daily_button() -> Button:
+	var b: Button
+	if not GameState.daily_unlocked():
+		b = UiKit.button(tr("DAILY_LOCKED") % DailyPuzzle.UNLOCK_AFTER, func() -> void: pass, 100)
+		b.disabled = true
+	else:
+		var st := GameState.daily_state()
+		var text := tr("DAILY_TITLE")
+		if bool(st.get("done", false)):
+			text += "  ✓"
+		if int(st.get("streak", 0)) > 0:
+			text += "  ·  " + tr("DAILY_STREAK_SHORT") % int(st["streak"])
+		b = UiKit.button(text, GameState.start_daily, 100)
+	b.add_theme_font_size_override("font_size", 38)
+	return b
 
 
-func _scroll_to(tile: Control) -> void:
+## Açılışta oynanacak bölüm ekranın ortasına gelsin.
+func _scroll_to(node: Control) -> void:
 	await get_tree().process_frame
-	if is_instance_valid(tile):
-		scroll.ensure_control_visible(tile)
-
-
-func _level_tile(i: int) -> Control:
-	var unlocked := GameState.is_unlocked(i)
-	var v := VBoxContainer.new()
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var b := UiKit.button(str(i + 1), _on_level_pressed.bind(i), 170)
-	b.disabled = not unlocked
-	if not unlocked:
-		b.modulate.a = 0.35  # kilitli bölümler açıkça soluk görünsün
-	v.add_child(b)
-	var stars := StarRow.new(GameState.stars_for_level(i), 36.0)
-	stars.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	stars.visible = unlocked
-	v.add_child(stars)
-	return v
+	await get_tree().process_frame
+	if is_instance_valid(node):
+		scroll.scroll_vertical = int(node.position.y + node.size.y / 2.0 - scroll.size.y / 2.0)
 
 
 func _on_level_pressed(i: int) -> void:

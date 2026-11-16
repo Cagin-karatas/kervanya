@@ -110,6 +110,48 @@ func _apply_theme() -> void:
 	get_tree().root.theme = th
 
 
+## Günün bulmacası: kilidi açık mı?
+func daily_unlocked() -> bool:
+	return int(data.get("last_completed_level", 0)) >= DailyPuzzle.UNLOCK_AFTER
+
+
+func today() -> String:
+	return AdPolicy.day_key(int(Time.get_unix_time_from_system()))
+
+
+func daily_state() -> Dictionary:
+	if typeof(data.get("daily_puzzle")) != TYPE_DICTIONARY:
+		data["daily_puzzle"] = {}
+	var st: Dictionary = data["daily_puzzle"]
+	if DailyPuzzle.ensure_day(st, today()):
+		SaveManager.save_data(data)
+	return st
+
+
+## Bulmaca ekranı bu bölümü açar (null değilse günün bulmacası kipindedir).
+var daily_level: LevelData = null
+
+
+func start_daily() -> void:
+	var st := daily_state()
+	daily_level = LevelData.from_dict(st["level"])
+	SceneRouter.goto_daily()
+
+
+func record_daily_win(stars: int, moves: int) -> void:
+	var st := daily_state()
+	var gold := DailyPuzzle.record_win(st, today(), stars)
+	_add_currency("gold", gold)
+	quest_event("win")
+	if stars == 3:
+		quest_event("stars3")
+	quest_event("earn_gold", gold)
+	SaveManager.save_data(data)
+	last_result = {"level_index": -1, "daily": true, "won": true, "stars": stars, "moves_used": moves,
+			"move_limit": daily_level.move_limit if daily_level != null else 0, "gold_puzzle": gold,
+			"gold_bonus_pct": 0, "streak": int(st["streak"])}
+
+
 ## Günlük görev durumu (bugünün görevleri garanti edilir).
 func quests() -> Dictionary:
 	if typeof(data.get("daily_task_state")) != TYPE_DICTIONARY:
