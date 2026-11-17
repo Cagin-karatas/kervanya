@@ -48,6 +48,8 @@ var _pops: Dictionary = {}      # hücre -> başlangıç (ms): yerleşince zıpl
 var _dust: Array = []           # [{pos, t0}]
 var _route: Array[Vector2i] = []
 var _route_t0 := -1
+var _advice: Dictionary = {}    # İpucu düğmesinin gösterdiği adım
+var _advice_until := 0
 var _drag: Dictionary = {}
 
 ## Öğretim ipuçları: "drag" = tahta boşken tepsiden kareye giden el animasyonu,
@@ -320,6 +322,14 @@ func _draw() -> void:
 			tr_rect = tr_rect.grow(tr_rect.size.x * (ps - 1.0) / 2.0)
 		_draw_tile(tr_rect, t["type"], TileDefs.mask_of(t["type"], t["rot"]),
 				Color.WHITE if connected.has(c) else MOD_UNLIT)
+		# Renk körü dostu: bağlı yolda renkten bağımsız beyaz noktalar
+		if connected.has(c) and UiKit.setting("colorblind"):
+			var m := TileDefs.mask_of(t["type"], t["rot"])
+			for d in TileDefs.DIRS:
+				if m & d:
+					var o := Vector2(TileDefs.dir_offset(d)) * tr_rect.size.x * 0.25
+					draw_circle(tr_rect.get_center() + o, tr_rect.size.x * 0.05, Color(1, 1, 1, 0.9))
+			draw_circle(tr_rect.get_center(), tr_rect.size.x * 0.05, Color(1, 1, 1, 0.9))
 
 	_draw_hub(lvl.start_cell, COL_START, "start", true)
 	_draw_hub(lvl.goal_cell, COL_GOAL, "goal", connected.has(lvl.goal_cell))
@@ -331,6 +341,7 @@ func _draw() -> void:
 			_draw_chip(cell_rect(o), "+%d" % LevelData.OASIS_BONUS, COL_OASIS)
 
 	_draw_dust()
+	_draw_advice()
 	_draw_route_anim()
 	_draw_tray()
 	_draw_tutorial()
@@ -546,12 +557,31 @@ func _draw_hub(c: Vector2i, color: Color, kind: String, lit: bool) -> void:
 		Art.draw_fit(self, t, r, 1.08, Color.WHITE if lit else Color(0.78, 0.74, 0.7))
 		# Renk kodu (renk körü dostu şekille birlikte): küçük işaret rozet
 		var badge := center + Vector2(r.size.x * 0.34, -r.size.y * 0.34)
-		draw_circle(badge, r.size.x * 0.11, Color(0.17, 0.15, 0.13))
-		draw_circle(badge, r.size.x * 0.085, color)
+		var cb := UiKit.setting("colorblind")
+		var br := r.size.x * (0.15 if cb else 0.11)
+		draw_circle(badge, br, Color(0.17, 0.15, 0.13))
+		draw_circle(badge, br * 0.78, color)
+		_badge_symbol(kind, badge, br * 0.55)
 		return
 	var rad := r.size.x * 0.36
 	var col := color if lit else color.darkened(0.35)
 	draw_circle(center, rad, col)
+
+
+## Rozet içindeki şekil: renkten bağımsız ayırt etmek için (köy nokta, şehir bayrak, pazar elmas, vaha damla).
+func _badge_symbol(kind: String, c: Vector2, s: float) -> void:
+	var w := Color.WHITE
+	match kind:
+		"start":
+			draw_circle(c, s * 0.5, w)
+		"goal":
+			draw_line(c + Vector2(-s * 0.4, s * 0.7), c + Vector2(-s * 0.4, -s * 0.7), w, maxf(2.0, s * 0.25))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.4, -s * 0.7), c + Vector2(s * 0.7, -s * 0.35), c + Vector2(-s * 0.4, 0)]), w)
+		"poi":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 0.7), c + Vector2(s * 0.6, 0), c + Vector2(0, s * 0.7), c + Vector2(-s * 0.6, 0)]), w)
+		"oasis":
+			draw_circle(c + Vector2(0, s * 0.2), s * 0.45, w)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 0.75), c + Vector2(s * 0.42, s * 0.1), c + Vector2(-s * 0.42, s * 0.1)]), w)
 
 
 func _draw_tray() -> void:
@@ -593,7 +623,7 @@ func play_drag_hint(cycles: int = 2) -> void:
 
 func _process(_delta: float) -> void:
 	if model != null and (_drag_hint_active() or _rotate_hint_cell().x >= 0 or not model.level.river_cells.is_empty()
-			or not _pops.is_empty() or not _dust.is_empty() or _route_t0 >= 0):
+			or not _pops.is_empty() or not _dust.is_empty() or _route_t0 >= 0 or _advice_active()):
 		queue_redraw()
 
 
@@ -601,6 +631,8 @@ func _process(_delta: float) -> void:
 
 ## Parça yerine oturunca küçük zıplama ve toz bulutu.
 func _pop(c: Vector2i) -> void:
+	if UiKit.reduce_motion():
+		return
 	var now := Time.get_ticks_msec()
 	_pops[c] = now
 	_dust.append({"pos": cell_rect(c).get_center(), "t0": now})
@@ -635,7 +667,7 @@ func _draw_dust() -> void:
 func play_route() -> void:
 	_route = _route_path()
 	input_locked = true
-	if _route.size() < 2:
+	if _route.size() < 2 or UiKit.reduce_motion():
 		route_done.emit.call_deferred()
 		return
 	_route_t0 = Time.get_ticks_msec()
@@ -673,6 +705,44 @@ func _route_path() -> Array[Vector2i]:
 		c = parent[c]
 	out.push_front(lvl.start_cell)
 	return out
+
+
+## İpucu düğmesi: adımı birkaç saniye gösterir (yerleştir: el animasyonu, döndür: ok halkası, kaldır: kırmızı çarpı).
+func show_advice(action: Dictionary, seconds: float = 4.0) -> void:
+	_advice = action
+	_advice_until = Time.get_ticks_msec() + int(seconds * 1000.0)
+	if action.get("kind") == "place":
+		_hint_until_ms = _advice_until
+	queue_redraw()
+
+
+func _advice_active() -> bool:
+	return not _advice.is_empty() and Time.get_ticks_msec() < _advice_until and not model.is_finished()
+
+
+func _draw_advice() -> void:
+	if not _advice_active():
+		return
+	var now := Time.get_ticks_msec()
+	var c: Vector2i = _advice["cell"]
+	var r := cell_rect(c)
+	var pulse := 0.5 + 0.5 * sin(now / 160.0)
+	match _advice["kind"]:
+		"remove":
+			draw_rect(r.grow(-4.0), Color(0.85, 0.2, 0.2, 0.25 + 0.2 * pulse), false, 8.0)
+			var k := r.grow(-_cell * 0.28)
+			draw_line(k.position, k.end, Color(0.9, 0.15, 0.15, 0.9), 10.0)
+			draw_line(Vector2(k.end.x, k.position.y), Vector2(k.position.x, k.end.y), Color(0.9, 0.15, 0.15, 0.9), 10.0)
+			# Tepsiye doğru ok: "geri koy"
+			var to := _tray_rect.get_center()
+			var from := r.get_center()
+			var t := float(now % 1200) / 1200.0
+			draw_line(from, from.lerp(to, 0.25 + 0.5 * t), Color(1, 1, 1, 0.5 * (1.0 - t)), 6.0)
+		"rotate":
+			draw_arc(r.get_center(), _cell * (0.44 + 0.04 * pulse), 0, TAU, 48, Color(COL_POI, 0.55 + 0.4 * pulse), 8.0)
+			draw_arc(r.get_center(), _cell * 0.26, -PI * 0.85, PI * 0.35, 24, Color.WHITE, 7.0)
+		"place":
+			draw_rect(r.grow(-4.0), Color(0.3, 0.75, 0.45, 0.2 + 0.2 * pulse))
 
 
 func _draw_route_anim() -> void:
@@ -727,6 +797,8 @@ func _drag_hint_active() -> bool:
 
 ## Öğretilecek hedef: çözümde olup henüz doğru yerleşmemiş ilk kare ve türü.
 func _next_hint_step() -> Dictionary:
+	if _advice_active() and _advice.get("kind") == "place":
+		return _advice
 	for h in hint:
 		var hc: Vector2i = h["cell"]
 		if _tutorial_type() >= 0 and h["type"] != _tutorial_type():

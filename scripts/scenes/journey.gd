@@ -84,8 +84,9 @@ func _ready() -> void:
 	_count_label.pivot_offset = Vector2(350, 150)
 	_count_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_count_label)
-	if GameState.test_level != null or OS.has_feature("editor_test"):
+	if GameState.test_level != null or OS.has_feature("editor_test") or UiKit.reduce_motion():
 		_countdown = 0.0
+		_count_label.visible = false
 	_started_ms = Time.get_ticks_msec()
 	AudioManager.play_music("journey")
 	AnalyticsService.track("journey_start", {"level_number": _level_number, "difficulty": diff})
@@ -121,7 +122,7 @@ func _process(delta: float) -> void:
 				AudioManager.play_sfx("journey_hit")
 				AudioManager.vibrate(60)
 				view.popup(tr("JOURNEY_LOST_CAMEL"), at, Color("#ff8a7a"))
-				view.shake = 1.0
+				view.shake = 0.0 if UiKit.reduce_motion() else 1.0
 			"gate":
 				view.popup(tr("JOURNEY_DONE"), at, UiKit.ACCENT)
 		if e["type"] == "hit":

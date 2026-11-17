@@ -17,7 +17,7 @@ const EVENTS := [
 	"journey_start", "journey_hit", "journey_complete",
 	"building_upgrade", "town_opened", "settings_changed",
 	"ad_offer", "ad_start", "ad_reward", "ad_skip",
-	"quest_complete", "quest_claim", "privacy_choice", "achievement_unlock",
+	"quest_complete", "quest_claim", "privacy_choice", "achievement_unlock", "hint_used",
 ]
 
 var log_path := LOG_PATH

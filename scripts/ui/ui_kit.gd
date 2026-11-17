@@ -50,7 +50,7 @@ static func button(text: String, on_pressed: Callable, min_height: int = 120) ->
 	b.text = text
 	b.custom_minimum_size = Vector2(0, min_height)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.add_theme_font_size_override("font_size", 44)
+	b.add_theme_font_size_override("font_size", int(44 * text_scale()))
 	style_button(b)
 	b.pressed.connect(_tap_sound)
 	b.pressed.connect(on_pressed)
@@ -105,9 +105,26 @@ static func label(text: String, font_size: int = 40, color: Color = TEXT,
 	l.text = text
 	l.horizontal_alignment = align
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_font_size_override("font_size", int(font_size * text_scale()))
 	l.add_theme_color_override("font_color", color)
 	return l
+
+
+## Erişilebilirlik ayarları (Ayarlar ekranı). Kayıt yokken (testler) varsayılan kapalı.
+static func setting(key: String) -> bool:
+	var tree := Engine.get_main_loop() as SceneTree
+	var gs = tree.root.get_node_or_null("GameState") if tree != null else null
+	if gs == null:
+		return false
+	return bool(gs.data.get("settings", {}).get(key, false))
+
+
+static func text_scale() -> float:
+	return 1.15 if setting("large_text") else 1.0
+
+
+static func reduce_motion() -> bool:
+	return setting("reduce_motion")
 
 
 ## Ekranın üstünde karartılmış soru penceresi. Evet'e basılırsa true döner (await ile).

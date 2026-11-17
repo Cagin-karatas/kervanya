@@ -14,6 +14,7 @@ const PRIVACY := "res://scenes/privacy.tscn"
 
 
 func goto_menu() -> void:
+	GameState.daily_level = null
 	_change(LEVEL_SELECT)
 
 
@@ -80,6 +81,9 @@ var _tween: Tween
 
 ## Ekran geçişi: kısa kararma, sahne değişimi, açılma. Girdi engellenmez.
 func _change(path: String) -> void:
+	if UiKit.reduce_motion():
+		get_tree().change_scene_to_file.call_deferred(path)
+		return
 	if _fade == null:
 		var layer := CanvasLayer.new()
 		layer.layer = 90

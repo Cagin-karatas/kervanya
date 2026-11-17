@@ -12,6 +12,9 @@ var info_label: Label
 var _last_bonus := 0
 var _continues := 0   # bu denemede reklamla alınan ek hamle sayısı
 var undo_button: Button
+var hint_button: Button
+const HINT_COST := 20
+const FREE_HINT_LEVELS := 10   # ilk bölümlerde ipucu ücretsiz
 var _ending := false
 var _started_ms := 0
 var _is_test := false
@@ -79,6 +82,10 @@ func _ready() -> void:
 	undo_button = UiKit.button(tr("UNDO"), _on_undo)
 	bottom.add_child(undo_button)
 	bottom.add_child(UiKit.button(tr("RESTART"), _on_restart))
+	if not _is_test:
+		hint_button = UiKit.button("", _on_hint)
+		bottom.add_child(hint_button)
+		_update_hint_button()
 	box.add_child(bottom)
 
 	_set_info_default()
@@ -261,6 +268,39 @@ func _on_undo() -> void:
 	model.undo()
 	_set_info_default()
 	_refresh()
+
+
+func _hint_free() -> bool:
+	return not _is_daily and level_index < FREE_HINT_LEVELS
+
+
+func _update_hint_button() -> void:
+	if hint_button == null:
+		return
+	hint_button.text = tr("HINT_FREE") if _hint_free() else tr("HINT_COST") % HINT_COST
+
+
+## İpucu: ilk bölümlerde ücretsiz; sonra altınla, altın yetmezse reklamla.
+func _on_hint() -> void:
+	if _ending or model.is_finished():
+		return
+	var action := HintAdvisor.next_action(model, level.solution)
+	if action["kind"] == "none":
+		return
+	if not _hint_free():
+		if not GameState.spend_gold(HINT_COST):
+			if AdsService.can_offer("hint"):
+				var watch := await UiKit.ask(self, tr("HINT_TITLE"), tr("HINT_NO_GOLD") % HINT_COST, tr("HINT_WATCH"), tr("AD_GIVE_UP"))
+				if not watch or not await AdsService.show_rewarded("hint"):
+					return
+			else:
+				info_label.text = tr("HINT_NO_GOLD") % HINT_COST
+				_on_rejected("no_gold")
+				return
+	AudioManager.play_sfx("hint")
+	canvas.show_advice(action)
+	info_label.text = tr("HINT_" + str(action["kind"]).to_upper())
+	AnalyticsService.track("hint_used", _ev({"kind": action["kind"], "free": _hint_free()}))
 
 
 func _on_restart() -> void:

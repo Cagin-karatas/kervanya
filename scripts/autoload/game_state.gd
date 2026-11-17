@@ -327,6 +327,16 @@ func upgrade_building(id: String) -> bool:
 	return true
 
 
+## Altın harcar (yetmezse false, hiçbir şey değişmez).
+func spend_gold(amount: int) -> bool:
+	var c: Dictionary = data["currencies"]
+	if int(c.get("gold", 0)) < amount:
+		return false
+	c["gold"] = int(c["gold"]) - amount
+	SaveManager.save_data(data)
+	return true
+
+
 ## Reklam/görev ödülü gibi bölüm dışı altın kazanımı; hemen kaydedilir.
 func add_gold(amount: int) -> void:
 	_add_currency("gold", amount)

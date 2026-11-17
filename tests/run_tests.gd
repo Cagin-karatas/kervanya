@@ -40,6 +40,7 @@ func _initialize() -> void:
 		"test_regions",
 		"test_daily_puzzle",
 		"test_achievements_collection",
+		"test_hint_advisor",
 		"test_audio_assets",
 	]
 	for t in tests:
@@ -969,6 +970,53 @@ func test_achievements_collection() -> void:
 	check(all_items.size() == 12, "12 parça")
 	check(Collection.set_for_region(1)["id"] == "river" and Collection.set_for_region(4)["id"] == "bazaar", "bölge-set eşleşmesi")
 	check(Regions.index_of(25) == 1 and Regions.index_of(59) == 4, "bölge sırası")
+
+
+## İpucu adımlarını izleyen oyuncu, tahtayı karıştırmış olsa bile her bölümü bitirir.
+func test_hint_advisor() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var solved := 0
+	for l in all_levels():
+		var m := BoardModel.new(l, 999)
+		# Rastgele birkaç yanlış hamle
+		for k in range(4):
+			var c := Vector2i(rng.randi_range(0, l.grid_width - 1), rng.randi_range(0, l.grid_height - 1))
+			m.place_from_tray(rng.randi_range(0, 1), c)
+		var guard := 0
+		while not m.is_complete() and guard < 200:
+			var a := HintAdvisor.next_action(m, l.solution)
+			match a["kind"]:
+				"remove":
+					m.return_to_tray(a["cell"])
+				"rotate":
+					m.rotate_tile(a["cell"])
+				"place":
+					m.place_from_tray(a["type"], a["cell"])
+				"none":
+					break
+			guard += 1
+		if m.is_complete():
+			solved += 1
+		else:
+			check(false, "%s ipuçlarıyla bitmedi" % l.level_id)
+	check(solved == all_levels().size(), "ipuçlarını izleyen her bölümü bitirir (%d)" % solved)
+	# İlk öneri: boş tahtada yerleştir; yanlış parça varsa önce kaldır
+	var l1 := all_levels()[0]
+	var m1 := BoardModel.new(l1, 99)
+	check(HintAdvisor.next_action(m1, l1.solution)["kind"] == "place", "boş tahtada yerleştir")
+	var wrong := Vector2i(-1, -1)
+	for y in range(l1.grid_height):
+		for x in range(l1.grid_width):
+			var c := Vector2i(x, y)
+			var in_sol := false
+			for p in l1.solution:
+				in_sol = in_sol or p["cell"] == c
+			if wrong.x < 0 and not in_sol and m1.can_place(c, TileDefs.Type.STRAIGHT):
+				wrong = c
+	m1.place_from_tray(TileDefs.Type.STRAIGHT, wrong)
+	var a1 := HintAdvisor.next_action(m1, l1.solution)
+	check(a1["kind"] == "remove" and a1["cell"] == wrong, "yanlış yerdeki parça için kaldır önerisi")
 
 
 func test_audio_assets() -> void:

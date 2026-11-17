@@ -171,3 +171,14 @@ ITEM_SILVER,Silver,Gümüş
 RESULT_ACHIEVEMENT,Achievement: %s!,Başarım: %s!
 RESULT_ITEM,New find: %s,Yeni bulgu: %s
 RESULT_SET,Set complete: %s (+%d gold),Set tamam: %s (+%d altın)
+HINT_FREE,Hint,İpucu
+HINT_COST,Hint (%d),İpucu (%d)
+HINT_TITLE,Hint,İpucu
+HINT_NO_GOLD,Not enough gold (%d needed). Watch an ad for a free hint?,Yeterli altın yok (%d gerekli). Reklam izleyip ücretsiz ipucu al?
+HINT_WATCH,Watch ad,Reklam izle
+HINT_REMOVE,This piece is not on the best route: drag it back to the tray.,Bu parça en iyi rotada değil: tepsiye geri sürükle.
+HINT_ROTATE,Tap this piece to rotate it.,Bu parçaya dokunup döndür.
+HINT_PLACE,Drag this piece to the green square.,Bu parçayı yeşil kareye sürükle.
+COLORBLIND,Color-blind friendly,Renk körü dostu
+LARGE_TEXT,Large text,Büyük yazı
+REDUCE_MOTION,Reduce motion,Hareketi azalt

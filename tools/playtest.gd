@@ -815,6 +815,19 @@ func run_demo() -> void:
 		await tap(cell_pos(canvas, c))
 		guard += 1
 	check(await wait_scene("ResultScreen"), "ikinci kez bitince sonuç ekranı")
+	# 3b) İpucu düğmesi: bölüm 12'de altınla ipucu (20), adım gösterilir
+	gs().data["currencies"]["gold"] = 100
+	gs().daily_level = null
+	gs().current_level_index = 11
+	change_scene_to_file("res://scenes/puzzle_board.tscn")
+	await wait_scene("PuzzleBoard")
+	await frames(3)
+	await tap_button(t("HINT_COST") % 20)
+	await frames(3)
+	check(int(gs().data["currencies"]["gold"]) == 80, "ipucu 20 altın düştü")
+	check(current_scene.canvas._advice_active() and current_scene.canvas._advice["kind"] == "place", "ipucu adımı gösteriliyor")
+	await create_timer(0.5).timeout
+	await shot("d5b_ipucu")
 	# 4) Kum ve vaha öğretimleri ve 31-60 bölümleri dokunuşla
 	for key in ["TUT_DUNE", "TUT_OASIS"]:
 		var idx := -1

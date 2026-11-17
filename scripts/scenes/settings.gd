@@ -19,7 +19,7 @@ func _ready() -> void:
 	top.add_child(back)
 	box.add_child(top)
 
-	for key in ["music", "sfx", "vibration"]:
+	for key in ["music", "sfx", "vibration", "colorblind", "large_text", "reduce_motion"]:
 		var row := HBoxContainer.new()
 		var l := UiKit.label(tr(key.to_upper()), 44, UiKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -29,7 +29,7 @@ func _ready() -> void:
 		cb.toggle_mode = true
 		cb.size_flags_horizontal = Control.SIZE_FILL
 		cb.custom_minimum_size.x = 260
-		cb.button_pressed = AudioManager.is_enabled(key)
+		cb.button_pressed = AudioManager.is_enabled(key) if key in ["music", "sfx", "vibration"] else UiKit.setting(key)
 		_style_toggle(cb)
 		cb.toggled.connect(_on_toggled.bind(key))
 		row.add_child(cb)
@@ -67,6 +67,8 @@ func _on_toggled(on: bool, key: String) -> void:
 	GameState.set_setting(key, on)
 	if key == "vibration" and on:
 		AudioManager.vibrate(60)
+	if key == "large_text":
+		SceneRouter.goto_settings()   # yazı boyutu ekran yeniden kurulunca uygulanır
 
 
 func _on_language(code: String) -> void:
