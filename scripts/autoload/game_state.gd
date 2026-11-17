@@ -110,6 +110,86 @@ func _apply_theme() -> void:
 	get_tree().root.theme = th
 
 
+# ---------------------------------------------------------------- istatistik, başarım, koleksiyon
+
+func stats() -> Dictionary:
+	if typeof(data.get("stats")) != TYPE_DICTIONARY:
+		data["stats"] = {}
+	return data["stats"]
+
+
+func achievements_state() -> Dictionary:
+	if typeof(data.get("achievements")) != TYPE_DICTIONARY:
+		data["achievements"] = {}
+	return data["achievements"]
+
+
+func stat_add(name: String, n: int = 1) -> void:
+	if n != 0:
+		stats()[name] = int(stats().get(name, 0)) + n
+
+
+func stat_max(name: String, v: int) -> void:
+	stats()[name] = maxi(int(stats().get(name, 0)), v)
+
+
+## Bölüm yıldızlarından türeyen istatistikler ve yeni başarımlar. Yeni açılanları döner.
+func check_achievements() -> Array:
+	var ls: Dictionary = data.get("level_stars", {})
+	var three := 0
+	var won := 0
+	for k in ls:
+		if int(ls[k]) > 0:
+			won += 1
+		if int(ls[k]) == 3:
+			three += 1
+	stats()["levels_won"] = won
+	stats()["stars3"] = three
+	var fresh := Achievements.check(stats(), achievements_state())
+	for id in fresh:
+		AnalyticsService.track("achievement_unlock", {"achievement": id})
+	return fresh
+
+
+func claim_achievement(id: String) -> int:
+	var gold := Achievements.claim(achievements_state(), id)
+	if gold > 0:
+		_add_currency("gold", gold)
+		SaveManager.save_data(data)
+	return gold
+
+
+func inventory() -> Dictionary:
+	if typeof(data.get("inventory")) != TYPE_DICTIONARY:
+		data["inventory"] = {}
+	return data["inventory"]
+
+
+func sets_done() -> Array:
+	if typeof(data.get("sets_done")) != TYPE_ARRAY:
+		data["sets_done"] = []
+	return data["sets_done"]
+
+
+## Yolculukta toplanan nadir malları koleksiyona çevirir. [{item, set_complete}] döner.
+func _collect_items(count: int, level_index: int) -> Array:
+	var out: Array = []
+	if count <= 0:
+		return out
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%d-%d-%d" % [level_index, int(stats().get("items_found", 0)), int(Time.get_unix_time_from_system())])
+	var region := Regions.index_of(maxi(level_index, 0))
+	for i in range(count):
+		var item := Collection.pick(rng, inventory(), region)
+		var done := Collection.add(inventory(), sets_done(), item)
+		stat_add("items_found")
+		if not done.is_empty():
+			stat_add("sets_complete")
+			_add_currency("gold", Collection.SET_BONUS)
+		out.append({"item": item, "set_complete": done})
+	return out
+
+
 ## Günün bulmacası: kilidi açık mı?
 func daily_unlocked() -> bool:
 	return int(data.get("last_completed_level", 0)) >= DailyPuzzle.UNLOCK_AFTER
@@ -142,6 +222,8 @@ func record_daily_win(stars: int, moves: int) -> void:
 	var st := daily_state()
 	var gold := DailyPuzzle.record_win(st, today(), stars)
 	_add_currency("gold", gold)
+	stat_max("daily_streak_max", int(st.get("streak", 0)))
+	var fresh := check_achievements()
 	quest_event("win")
 	if stars == 3:
 		quest_event("stars3")
@@ -149,7 +231,7 @@ func record_daily_win(stars: int, moves: int) -> void:
 	SaveManager.save_data(data)
 	last_result = {"level_index": -1, "daily": true, "won": true, "stars": stars, "moves_used": moves,
 			"move_limit": daily_level.move_limit if daily_level != null else 0, "gold_puzzle": gold,
-			"gold_bonus_pct": 0, "streak": int(st["streak"])}
+			"gold_bonus_pct": 0, "streak": int(st["streak"]), "achievements": fresh}
 
 
 ## Günlük görev durumu (bugünün görevleri garanti edilir).
@@ -183,7 +265,7 @@ func claim_quest(i: int) -> int:
 	return gold
 
 
-func record_win(index: int, moves_used: int, undos: int = 0) -> void:
+func record_win(index: int, moves_used: int, undos: int = 0, info: Dictionary = {}) -> void:
 	var l := levels[index]
 	var stars := l.stars_for(moves_used)
 	var key := str(index + 1)
@@ -201,12 +283,17 @@ func record_win(index: int, moves_used: int, undos: int = 0) -> void:
 		quest_event("stars3")
 	if undos == 0:
 		quest_event("no_undo")
+		stat_add("no_undo_wins")
 	quest_event("earn_gold", gold)
+	stat_add("bridges", int(info.get("bridges", 0)))
+	stat_add("junctions", int(info.get("junctions", 0)))
+	stat_add("oases", int(info.get("oases", 0)))
+	var fresh := check_achievements()
 	SaveManager.save_data(data)
 	last_result = {
 		"level_index": index, "won": true, "stars": stars,
 		"moves_used": moves_used, "move_limit": l.move_limit, "gold_puzzle": gold,
-		"gold_bonus_pct": bonus_pct,
+		"gold_bonus_pct": bonus_pct, "achievements": fresh,
 	}
 
 
@@ -215,14 +302,25 @@ func record_journey(r: Dictionary) -> void:
 	_add_currency("trade_goods", int(r.get("trade_goods", 0)))
 	quest_event("journey_coins", int(r.get("bonuses", 0)))
 	quest_event("earn_gold", int(r.get("gold", 0)))
+	stat_add("journey_coins", int(r.get("bonuses", 0)))
+	if bool(r.get("completed", false)) and int(r.get("hits", 1)) == 0:
+		stat_add("perfect_journeys")
+	stat_max("camels_max", int(r.get("camels", 0)))
+	var items := _collect_items(int(r.get("rare", 0)), int(last_result.get("level_index", 0)))
+	var fresh := check_achievements()
 	SaveManager.save_data(data)
 	last_result["journey"] = r
+	last_result["items"] = items
+	var all: Array = last_result.get("achievements", [])
+	last_result["achievements"] = all + fresh
 
 
 func upgrade_building(id: String) -> bool:
 	var from := TownModel.level_of(data, id)
 	if not TownModel.upgrade(data, id):
 		return false
+	stat_add("upgrades")
+	check_achievements()
 	SaveManager.save_data(data)
 	AnalyticsService.track("building_upgrade", {"building": id, "level": from + 1,
 			"town_level": TownModel.town_level(data)})

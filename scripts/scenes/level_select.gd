@@ -54,6 +54,12 @@ func _ready() -> void:
 	settings.custom_minimum_size.x = 260
 	bar.add_child(settings)
 	box.add_child(bar)
+	# Kısayollar: 2x2 (görevler, günün bulmacası, başarımlar, koleksiyon)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 12)
+	box.add_child(grid)
 	if GameState.quests_enabled():
 		var st := GameState.quests()
 		var done := 0
@@ -63,10 +69,24 @@ func _ready() -> void:
 		var qtext := tr("QUESTS_TITLE") + "  %d/%d" % [done, st["quests"].size()]
 		if DailyQuests.claimable(st) > 0:
 			qtext += "  !"
-		var qb := UiKit.button(qtext, SceneRouter.goto_quests, 100)
-		qb.add_theme_font_size_override("font_size", 38)
-		box.add_child(qb)
-	box.add_child(_daily_button())
+		var qb := UiKit.button(qtext, SceneRouter.goto_quests, 96)
+		qb.add_theme_font_size_override("font_size", 34)
+		grid.add_child(qb)
+	grid.add_child(_daily_button())
+	GameState.check_achievements()
+	var atext := tr("ACHIEVEMENTS_TITLE")
+	if Achievements.claimable(GameState.achievements_state()) > 0:
+		atext += "  !"
+	var ab := UiKit.button(atext, SceneRouter.goto_achievements, 96)
+	ab.add_theme_font_size_override("font_size", 34)
+	grid.add_child(ab)
+	var found := 0
+	for k in GameState.inventory():
+		if int(GameState.inventory()[k]) > 0:
+			found += 1
+	var cb := UiKit.button(tr("COLLECTION_TITLE") + "  %d/12" % found, SceneRouter.goto_collection, 96)
+	cb.add_theme_font_size_override("font_size", 34)
+	grid.add_child(cb)
 	AudioManager.play_music("town")
 	# Bölüm sayısı arttıkça liste kaydırılır; açılışta oynanacak sıradaki bölüm görünür.
 	scroll = ScrollContainer.new()
@@ -86,7 +106,7 @@ func _ready() -> void:
 func _daily_button() -> Button:
 	var b: Button
 	if not GameState.daily_unlocked():
-		b = UiKit.button(tr("DAILY_LOCKED") % DailyPuzzle.UNLOCK_AFTER, func() -> void: pass, 100)
+		b = UiKit.button(tr("DAILY_LOCKED_SHORT") % DailyPuzzle.UNLOCK_AFTER, func() -> void: pass, 96)
 		b.disabled = true
 	else:
 		var st := GameState.daily_state()
@@ -95,8 +115,8 @@ func _daily_button() -> Button:
 			text += "  ✓"
 		if int(st.get("streak", 0)) > 0:
 			text += "  ·  " + tr("DAILY_STREAK_SHORT") % int(st["streak"])
-		b = UiKit.button(text, GameState.start_daily, 100)
-	b.add_theme_font_size_override("font_size", 38)
+		b = UiKit.button(text, GameState.start_daily, 96)
+	b.add_theme_font_size_override("font_size", 34)
 	return b
 
 

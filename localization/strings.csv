@@ -114,3 +114,60 @@ DAILY_TITLE,Puzzle of the day,Günün bulmacası
 DAILY_LOCKED,Puzzle of the day opens after level %d,Günün bulmacası %d. bölümden sonra açılır
 DAILY_STREAK,Streak: %d days in a row!,Seri: üst üste %d gün!
 DAILY_STREAK_SHORT,streak %d,seri %d
+ACHIEVEMENTS_TITLE,Achievements,Başarımlar
+COLLECTION_TITLE,Collection,Koleksiyon
+COLLECTION_HELP,Rare goods found on journeys. Complete a set for +%d gold.,Yolculuklarda bulunan nadir mallar. Bir seti tamamla: +%d altın.
+DAILY_LOCKED_SHORT,Daily (after level %d),Günlük (bölüm %d sonrası)
+ACH_FIRST_ROUTE,First route,İlk rota
+ACH_FIRST_ROUTE_DESC,Complete %d level,%d bölüm tamamla
+ACH_LEVELS_10,Caravan apprentice,Kervan çırağı
+ACH_LEVELS_10_DESC,Complete %d levels,%d bölüm tamamla
+ACH_LEVELS_30,Road master,Yol ustası
+ACH_LEVELS_30_DESC,Complete %d levels,%d bölüm tamamla
+ACH_LEVELS_60,Silk Road legend,İpek Yolu efsanesi
+ACH_LEVELS_60_DESC,Complete %d levels,%d bölüm tamamla
+ACH_STARS_10,Shining route,Parlak rota
+ACH_STARS_10_DESC,Earn 3 stars in %d levels,%d bölümde 3 yıldız
+ACH_STARS_40,Star collector,Yıldız avcısı
+ACH_STARS_40_DESC,Earn 3 stars in %d levels,%d bölümde 3 yıldız
+ACH_BRIDGES_20,Bridge builder,Köprücü
+ACH_BRIDGES_20_DESC,Build %d bridges,%d köprü kur
+ACH_JUNCTIONS_20,Crossroads,Dört yol ağzı
+ACH_JUNCTIONS_20_DESC,Use %d junctions,%d kavşak kullan
+ACH_OASES_10,Oasis seeker,Vaha avcısı
+ACH_OASES_10_DESC,Connect %d oases,%d vaha bağla
+ACH_NO_UNDO_10,Sure hand,Sağlam el
+ACH_NO_UNDO_10_DESC,Finish %d levels without undo,%d bölümü geri almadan bitir
+ACH_JOURNEYS_PERFECT_5,Smooth travels,Kazasız yolculuk
+ACH_JOURNEYS_PERFECT_5_DESC,Finish %d journeys without a hit,%d yolculuğu çarpmadan bitir
+ACH_COINS_100,Full purse,Dolu kese
+ACH_COINS_100_DESC,Collect %d coins on journeys,Yolculuklarda %d altın topla
+ACH_CARAVAN_5,Long caravan,Uzun kervan
+ACH_CARAVAN_5_DESC,Reach a caravan of %d camels,%d develik kervana ulaş
+ACH_STREAK_3,Daily traveller,Günlük yolcu
+ACH_STREAK_3_DESC,Solve the daily puzzle %d days in a row,Günün bulmacasını %d gün üst üste çöz
+ACH_STREAK_7,Faithful traveller,Sadık yolcu
+ACH_STREAK_7_DESC,Solve the daily puzzle %d days in a row,Günün bulmacasını %d gün üst üste çöz
+ACH_BUILDER_5,Town builder,Kasaba kurucusu
+ACH_BUILDER_5_DESC,Upgrade buildings %d times,Binaları %d kez geliştir
+ACH_COLLECTOR_SET,Merchant's chest,Tüccar sandığı
+ACH_COLLECTOR_SET_DESC,Complete %d collection set,%d koleksiyon seti tamamla
+SET_ANATOLIA,Anatolian crafts,Anadolu işleri
+SET_RIVER,Eastern trade,Doğu ticareti
+SET_DESERT,Desert treasures,Çöl hazineleri
+SET_BAZAAR,Bazaar riches,Çarşı zenginlikleri
+ITEM_KILIM,Kilim,Kilim
+ITEM_TILE,Tile,Çini
+ITEM_COPPER,Copperware,Bakır kap
+ITEM_SILK,Silk,İpek
+ITEM_TEA,Tea,Çay
+ITEM_PORCELAIN,Porcelain,Porselen
+ITEM_SAFFRON,Saffron,Safran
+ITEM_SALT,Salt,Tuz
+ITEM_AMBER,Amber,Kehribar
+ITEM_SPICE,Spices,Baharat
+ITEM_LAPIS,Lapis lazuli,Lacivert taş
+ITEM_SILVER,Silver,Gümüş
+RESULT_ACHIEVEMENT,Achievement: %s!,Başarım: %s!
+RESULT_ITEM,New find: %s,Yeni bulgu: %s
+RESULT_SET,Set complete: %s (+%d gold),Set tamam: %s (+%d altın)

@@ -151,6 +151,8 @@ def v2():
         sprite("pickup_goods.png", "journey/rare.png", 128)
     if has("city_gate_top.png"):
         sprite("city_gate_top.png", "journey/city_gate.png", 768)
+    for it in ["kilim", "tile", "copper", "silk", "tea", "porcelain", "saffron", "salt", "amber", "spice", "lapis", "silver"]:
+        sprite(f"item_{it}.png", f"collection/{it}.png", 256)
     if has("palm.png"):
         sprite("palm.png", "journey/palm.png", 256)
 

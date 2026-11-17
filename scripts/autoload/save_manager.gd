@@ -33,6 +33,9 @@ func default_data() -> Dictionary:
 		"purchase_entitlements": [],
 		"test_tester": 1,
 		"ads": {},
+		"stats": {},
+		"achievements": {},
+		"sets_done": [],
 	}
 
 

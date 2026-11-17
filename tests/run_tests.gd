@@ -39,6 +39,7 @@ func _initialize() -> void:
 		"test_daily_quests",
 		"test_regions",
 		"test_daily_puzzle",
+		"test_achievements_collection",
 		"test_audio_assets",
 	]
 	for t in tests:
@@ -926,6 +927,48 @@ func test_daily_puzzle() -> void:
 	check(int(st["streak"]) == 0, "bir gün kaçınca seri sıfır")
 	DailyPuzzle.record_win(st, "2026-11-19", 3)
 	check(int(st["streak"]) == 1, "yeniden başlayınca seri 1")
+
+
+func test_achievements_collection() -> void:
+	var ids := {}
+	for a in Achievements.LIST:
+		check(not ids.has(a["id"]), "başarım kimliği tekil: %s" % a["id"])
+		ids[a["id"]] = true
+		check(int(a["target"]) > 0 and int(a["reward"]) > 0, "%s hedef ve ödül pozitif" % a["id"])
+	var stats := {"levels_won": 1}
+	var st := {}
+	var fresh := Achievements.check(stats, st)
+	check(fresh == ["first_route"], "ilk rota başarımı açıldı: %s" % [fresh])
+	check(Achievements.check(stats, st).is_empty(), "aynı başarım iki kez açılmaz")
+	check(Achievements.claimable(st) == 1, "alınabilir 1")
+	check(Achievements.claim(st, "first_route") == 10 and Achievements.claim(st, "first_route") == 0, "ödül bir kez alınır")
+	check(Achievements.claim(st, "levels_60") == 0, "açılmamış başarımın ödülü alınmaz")
+	stats["levels_won"] = 60
+	check(Achievements.check(stats, st).size() == 3, "60 bölümde üç bölüm başarımı birden")
+	# Koleksiyon: önce eksik parçalar düşer, set tamamlanınca bir kez bonus
+	var inv := {}
+	var done: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var got := {}
+	var completed := ""
+	for i in range(3):
+		var it := Collection.pick(rng, inv, 0)
+		got[it] = true
+		var c := Collection.add(inv, done, it)
+		if not c.is_empty():
+			completed = c
+	check(got.size() == 3, "ilk üç bulgu setin üç farklı parçası")
+	check(completed == "anatolia" and done == ["anatolia"], "set tamamlandı")
+	check(Collection.add(inv, done, "kilim").is_empty(), "tamam set ikinci kez bonus vermez")
+	var all_items := {}
+	for s in Collection.SETS:
+		for it in s["items"]:
+			check(not all_items.has(it), "parça tek sette: %s" % it)
+			all_items[it] = true
+	check(all_items.size() == 12, "12 parça")
+	check(Collection.set_for_region(1)["id"] == "river" and Collection.set_for_region(4)["id"] == "bazaar", "bölge-set eşleşmesi")
+	check(Regions.index_of(25) == 1 and Regions.index_of(59) == 4, "bölge sırası")
 
 
 func test_audio_assets() -> void:

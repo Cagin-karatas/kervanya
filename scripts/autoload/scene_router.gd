@@ -44,6 +44,14 @@ func goto_daily() -> void:
 	_change(PUZZLE)
 
 
+func goto_achievements() -> void:
+	_change("res://scenes/achievements.tscn")
+
+
+func goto_collection() -> void:
+	_change("res://scenes/collection.tscn")
+
+
 func goto_quests() -> void:
 	_change(QUESTS)
 

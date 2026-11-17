@@ -220,7 +220,10 @@ func _finish(won: bool) -> void:
 		SceneRouter.goto_result()
 		return
 	if won:
-		GameState.record_win(level_index, model.net_moves(), model.undo_count)
+		GameState.record_win(level_index, model.net_moves(), model.undo_count, {
+			"bridges": model.placed_count(TileDefs.Type.BRIDGE),
+			"junctions": model.placed_count(TileDefs.Type.JUNCTION),
+			"oases": model.oasis_bonus() / LevelData.OASIS_BONUS})
 		if ProjectSettings.get_setting("kervanya/journey", true):
 			SceneRouter.goto_journey()
 			return

@@ -23,6 +23,14 @@ static func visible(level_count: int) -> Array:
 	return out
 
 
+## 0 tabanlı bölüm indeksinin bölge sırası (Regions.LIST içinde).
+static func index_of(i: int) -> int:
+	for k in range(LIST.size()):
+		if i + 1 >= int(LIST[k]["from"]) and i + 1 <= int(LIST[k]["to"]):
+			return k
+	return LIST.size() - 1
+
+
 ## 0 tabanlı bölüm indeksinin bölgesi.
 static func of_index(i: int) -> Dictionary:
 	for r in LIST:

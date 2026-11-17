@@ -35,6 +35,12 @@ func _ready() -> void:
 			lines.append(tr("GOLD_JOURNEY") % [int(j.get("gold", 0)), int(j.get("bonuses", 0)), int(j.get("hits", 0))])
 			if int(j.get("trade_goods", 0)) > 0:
 				lines.append(tr("TRADE_GOODS") % int(j.get("trade_goods", 0)))
+		for it in r.get("items", []):
+			lines.append(tr("RESULT_ITEM") % tr("ITEM_" + str(it["item"]).to_upper()))
+			if not str(it["set_complete"]).is_empty():
+				lines.append(tr("RESULT_SET") % [tr("SET_" + str(it["set_complete"]).to_upper()), Collection.SET_BONUS])
+		for id in r.get("achievements", []):
+			lines.append(tr("RESULT_ACHIEVEMENT") % tr("ACH_" + str(id).to_upper()))
 		lines.append(tr("GOLD_TOTAL") % int(GameState.data["currencies"].get("gold", 0)))
 		# Kazanılan altın büyük yazıyla sayarak artar.
 		var gain_row := HBoxContainer.new()
