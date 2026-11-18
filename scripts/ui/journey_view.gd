@@ -14,7 +14,7 @@ const CAMERA_Y := 0.66   # baş deve ekranın bu oranında durur
 const TEX := {
 	"rock": "journey/obstacle_rock.png", "cactus": "journey/obstacle_cactus.png",
 	"whirl": "journey/obstacle_sandstorm.png", "coin": "journey/coin.png", "goods": "journey/rare.png",
-	"water": "journey/water.png", "oasis": "town/kuyu_3.png",
+	"water": "journey/water.png", "oasis": "hubs/oasis.png",
 }
 
 var model: JourneyModel
