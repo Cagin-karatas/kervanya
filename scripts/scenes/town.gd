@@ -1,7 +1,8 @@
 extends Control
 ## Kasaba ekranı (plan §4.3): binaları gör, altın ve ticaret malıyla geliştir.
 
-const NAME_KEYS := {"kervansaray": "B_KERVANSARAY", "pazar": "B_PAZAR", "kuyu": "B_KUYU"}
+const NAME_KEYS := {"kervansaray": "B_KERVANSARAY", "pazar": "B_PAZAR", "kuyu": "B_KUYU",
+		"ahir": "B_AHIR", "han": "B_HAN", "cesme": "B_CESME", "atolye": "B_ATOLYE"}
 
 var _wallet: Label
 var _town_label: Label
@@ -80,8 +81,8 @@ func _effect_text(id: String, lv: int) -> String:
 	match id:
 		"pazar":
 			return tr("B_PAZAR_FX") % int(vals[mini(shown, vals.size() - 1)])
-		"kuyu":
-			return tr("B_KUYU_FX") % int(vals[mini(shown, vals.size() - 1)])
+		"kuyu", "ahir", "han", "cesme", "atolye":
+			return tr("B_%s_FX" % id.to_upper()) % int(vals[mini(shown, vals.size() - 1)])
 	return tr("B_KERVANSARAY_FX")
 
 

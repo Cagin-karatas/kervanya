@@ -259,6 +259,8 @@ func quest_event(type: String, amount: int = 1) -> void:
 func claim_quest(i: int) -> int:
 	var gold := DailyQuests.claim(quests(), i)
 	if gold > 0:
+		gold += int(round(gold * TownModel.quest_bonus_percent(data) / 100.0))
+	if gold > 0:
 		_add_currency("gold", gold)
 		SaveManager.save_data(data)
 		AnalyticsService.track("quest_claim", {"quest": str(quests()["quests"][i]["type"]), "gold": gold})

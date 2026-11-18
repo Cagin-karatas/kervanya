@@ -56,10 +56,13 @@ var _trail: Array[Vector2] = []   # baştan geriye doğru yol noktaları
 
 
 ## route_tiles: bulmacadaki rota uzunluğu (harita boyu buna bağlı).
-func _init(seed: int, route_tiles: int, p_difficulty: String = "easy", extra_tolerance: int = 0) -> void:
+## extra_camels: Ahır; water_bonus_pct: Çeşme.
+func _init(seed: int, route_tiles: int, p_difficulty: String = "easy", extra_tolerance: int = 0,
+		extra_camels: int = 0, water_bonus_pct: int = 0) -> void:
 	var tol := maxi(0, extra_tolerance)
 	max_hits = MAX_HITS + tol
-	water_max = WATER_BASE + WATER_PER_TOL * tol
+	water_max = (WATER_BASE + WATER_PER_TOL * tol) * (1.0 + maxi(0, water_bonus_pct) / 100.0)
+	camels = mini(START_CAMELS + maxi(0, extra_camels), MAX_CAMELS)
 	water = water_max
 	difficulty = p_difficulty if DIFFICULTY.has(p_difficulty) else "easy"
 	var p: Dictionary = DIFFICULTY[difficulty]

@@ -93,6 +93,26 @@ static func journey_tolerance(save: Dictionary) -> int:
 	return _value(save, "kuyu")
 
 
+## Yolculuğa başta fazladan deve (Ahır).
+static func extra_camels(save: Dictionary) -> int:
+	return _value(save, "ahir")
+
+
+## Günlük görev altınına yüzde ek (Han).
+static func quest_bonus_percent(save: Dictionary) -> int:
+	return _value(save, "han")
+
+
+## Yolculukta su kapasitesine yüzde ek (Çeşme).
+static func water_bonus_percent(save: Dictionary) -> int:
+	return _value(save, "cesme")
+
+
+## İpucu bedelinden indirim, altın (Atölye).
+static func hint_discount(save: Dictionary) -> int:
+	return _value(save, "atolye")
+
+
 static func town_level(save: Dictionary) -> int:
 	return level_of(save, "kervansaray")
 

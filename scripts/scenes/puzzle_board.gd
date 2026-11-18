@@ -270,6 +270,10 @@ func _on_undo() -> void:
 	_refresh()
 
 
+func _hint_cost() -> int:
+	return maxi(0, HINT_COST - TownModel.hint_discount(GameState.data))
+
+
 func _hint_free() -> bool:
 	return not _is_daily and level_index < FREE_HINT_LEVELS
 
@@ -277,7 +281,7 @@ func _hint_free() -> bool:
 func _update_hint_button() -> void:
 	if hint_button == null:
 		return
-	hint_button.text = tr("HINT_FREE") if _hint_free() else tr("HINT_COST") % HINT_COST
+	hint_button.text = tr("HINT_FREE") if _hint_free() else tr("HINT_COST") % _hint_cost()
 
 
 ## İpucu: ilk bölümlerde ücretsiz; sonra altınla, altın yetmezse reklamla.
@@ -288,13 +292,13 @@ func _on_hint() -> void:
 	if action["kind"] == "none":
 		return
 	if not _hint_free():
-		if not GameState.spend_gold(HINT_COST):
+		if not GameState.spend_gold(_hint_cost()):
 			if AdsService.can_offer("hint"):
-				var watch := await UiKit.ask(self, tr("HINT_TITLE"), tr("HINT_NO_GOLD") % HINT_COST, tr("HINT_WATCH"), tr("AD_GIVE_UP"))
+				var watch := await UiKit.ask(self, tr("HINT_TITLE"), tr("HINT_NO_GOLD") % _hint_cost(), tr("HINT_WATCH"), tr("AD_GIVE_UP"))
 				if not watch or not await AdsService.show_rewarded("hint"):
 					return
 			else:
-				info_label.text = tr("HINT_NO_GOLD") % HINT_COST
+				info_label.text = tr("HINT_NO_GOLD") % _hint_cost()
 				_on_rejected("no_gold")
 				return
 	AudioManager.play_sfx("hint")

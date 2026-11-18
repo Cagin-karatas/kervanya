@@ -30,12 +30,30 @@ func _init(id: String = "kervansaray", lv: int = 0) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+## Kendi çizimi olmayan binalar için geçici görsel ve renk tonu.
+const FALLBACK := {
+	"ahir": ["town/kervansaray_%d.png", Color(0.95, 0.8, 0.65)],
+	"han": ["town/kervansaray_%d.png", Color(1.0, 0.9, 0.8)],
+	"cesme": ["town/kuyu_%d.png", Color(0.75, 0.95, 1.0)],
+	"atolye": ["town/pazar_%d.png", Color(1.0, 0.85, 0.7)],
+}
+
+
 func _draw() -> void:
 	var s := minf(size.x, size.y)
 	var c := size / 2.0
 	var grow := 1.0 + pulse * 0.12
 	draw_set_transform(c, 0.0, Vector2(grow, grow))
 	var t := Art.tex("town/%s_%d.png" % [building_id, clampi(level, 0, 3)])
+	if t == null and FALLBACK.has(building_id):
+		# Yeni binaların kendi çizimi gelene dek yakın bir görsel, renk tonuyla.
+		var fb: Array = FALLBACK[building_id]
+		t = Art.tex(fb[0] % clampi(level, 0, 3))
+		if t != null:
+			var dim: Color = Color(0.45, 0.42, 0.4, 0.8) if level == 0 else fb[1]
+			Art.draw_fit(self, t, Rect2(-size / 2.0, size), 0.9, dim)
+			draw_set_transform(Vector2.ZERO)
+			return
 	if t != null:
 		Art.draw_fit(self, t, Rect2(-size / 2.0, size), 1.0)
 		draw_set_transform(Vector2.ZERO)

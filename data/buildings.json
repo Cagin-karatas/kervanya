@@ -1,28 +1,174 @@
 {
-  "comment": "Plan §4.3 ve §8 bina ekonomi tablosu. Seviye 0 = kurulmamış. cost[i] = i. seviyeden i+1'e geçiş bedeli.",
+  "comment": "Plan §4.3 ve §8 bina ekonomi tablosu. Seviye 0 = kurulmamış. cost[i] = i. seviyeden i+1'e geçiş bedeli. values[i] = i. seviyedeki etki.",
   "buildings": [
     {
       "id": "kervansaray",
       "unlock_level": 0,
       "max_level": 3,
-      "cost": [{"gold": 20}, {"gold": 120, "trade_goods": 1}, {"gold": 300, "trade_goods": 3}],
+      "cost": [
+        {
+          "gold": 20
+        },
+        {
+          "gold": 120,
+          "trade_goods": 1
+        },
+        {
+          "gold": 300,
+          "trade_goods": 3
+        }
+      ],
       "effect": "town_level"
     },
     {
       "id": "pazar",
       "unlock_level": 5,
       "max_level": 3,
-      "cost": [{"gold": 40}, {"gold": 150, "trade_goods": 1}, {"gold": 350, "trade_goods": 3}],
+      "cost": [
+        {
+          "gold": 40
+        },
+        {
+          "gold": 150,
+          "trade_goods": 1
+        },
+        {
+          "gold": 350,
+          "trade_goods": 3
+        }
+      ],
       "effect": "gold_bonus",
-      "values": [0, 10, 20, 30]
+      "values": [
+        0,
+        10,
+        20,
+        30
+      ]
     },
     {
       "id": "kuyu",
       "unlock_level": 8,
       "max_level": 3,
-      "cost": [{"gold": 30}, {"gold": 130, "trade_goods": 1}, {"gold": 320, "trade_goods": 2}],
+      "cost": [
+        {
+          "gold": 30
+        },
+        {
+          "gold": 130,
+          "trade_goods": 1
+        },
+        {
+          "gold": 320,
+          "trade_goods": 2
+        }
+      ],
       "effect": "journey_tolerance",
-      "values": [0, 1, 1, 2]
+      "values": [
+        0,
+        1,
+        1,
+        2
+      ]
+    },
+    {
+      "id": "ahir",
+      "unlock_level": 12,
+      "max_level": 3,
+      "cost": [
+        {
+          "gold": 60
+        },
+        {
+          "gold": 180,
+          "trade_goods": 1
+        },
+        {
+          "gold": 380,
+          "trade_goods": 3
+        }
+      ],
+      "effect": "start_camels",
+      "values": [
+        0,
+        1,
+        1,
+        2
+      ]
+    },
+    {
+      "id": "han",
+      "unlock_level": 15,
+      "max_level": 3,
+      "cost": [
+        {
+          "gold": 80
+        },
+        {
+          "gold": 200,
+          "trade_goods": 2
+        },
+        {
+          "gold": 400,
+          "trade_goods": 3
+        }
+      ],
+      "effect": "quest_bonus",
+      "values": [
+        0,
+        25,
+        50,
+        75
+      ]
+    },
+    {
+      "id": "cesme",
+      "unlock_level": 25,
+      "max_level": 3,
+      "cost": [
+        {
+          "gold": 90
+        },
+        {
+          "gold": 220,
+          "trade_goods": 2
+        },
+        {
+          "gold": 420,
+          "trade_goods": 4
+        }
+      ],
+      "effect": "water_bonus",
+      "values": [
+        0,
+        20,
+        40,
+        60
+      ]
+    },
+    {
+      "id": "atolye",
+      "unlock_level": 35,
+      "max_level": 3,
+      "cost": [
+        {
+          "gold": 100
+        },
+        {
+          "gold": 240,
+          "trade_goods": 2
+        },
+        {
+          "gold": 450,
+          "trade_goods": 4
+        }
+      ],
+      "effect": "hint_discount",
+      "values": [
+        0,
+        5,
+        10,
+        15
+      ]
     }
   ]
 }

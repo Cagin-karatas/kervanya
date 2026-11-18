@@ -579,7 +579,7 @@ func test_generated_levels_properties() -> void:
 
 func test_town_model() -> void:
 	var save := {"last_completed_level": 0, "currencies": {"gold": 0, "trade_goods": 0}, "building_levels": {}}
-	check(TownModel.defs().size() == 3, "üç bina tanımlı")
+	check(TownModel.defs().size() == 7, "yedi bina tanımlı")
 	for b in TownModel.defs():
 		check(b["cost"].size() == int(b["max_level"]), "%s: her seviye için bedel" % b["id"])
 	check(TownModel.is_unlocked(save, "kervansaray"), "kervansaray ilk oturumda açık")
@@ -611,6 +611,27 @@ func test_town_model() -> void:
 	# Yolculuk toleransı modele geçer
 	var jm := JourneyModel.new(1, 8, "easy", TownModel.journey_tolerance(save))
 	check(jm.max_hits == JourneyModel.MAX_HITS + TownModel.journey_tolerance(save), "kuyu toleransı yolculukta")
+	# Yeni binalar: kilit seviyeleri ve etkiler
+	check(TownModel.block_reason(save, "han") == "locked" and TownModel.block_reason(save, "atolye") == "locked", "han ve atölye kilitli")
+	save["last_completed_level"] = 40
+	save["currencies"]["gold"] = 5000
+	save["currencies"]["trade_goods"] = 50
+	for id in ["ahir", "han", "cesme", "atolye"]:
+		check(TownModel.upgrade(save, id), "%s kuruldu" % id)
+	check(TownModel.extra_camels(save) == 1, "ahır 1: +1 deve")
+	check(TownModel.quest_bonus_percent(save) == 25, "han 1: +%25 görev")
+	check(TownModel.water_bonus_percent(save) == 20, "çeşme 1: +%20 su")
+	check(TownModel.hint_discount(save) == 5, "atölye 1: ipucu −5")
+	var jm2 := JourneyModel.new(1, 8, "easy", 0, TownModel.extra_camels(save), TownModel.water_bonus_percent(save))
+	check(jm2.camels == JourneyModel.START_CAMELS + 1, "ahır devesi yolculukta")
+	check(is_equal_approx(jm2.water_max, JourneyModel.WATER_BASE * 1.2) and jm2.water == jm2.water_max, "çeşme suyu yolculukta")
+	var jm3 := JourneyModel.new(1, 8, "easy", 0, 99, 0)
+	check(jm3.camels == JourneyModel.MAX_CAMELS, "deve sayısı sınırı aşmaz")
+	for id in ["ahir", "han", "cesme", "atolye"]:
+		TownModel.upgrade(save, id)
+		TownModel.upgrade(save, id)
+	check(TownModel.level_of(save, "atolye") == 3 and TownModel.hint_discount(save) == 15, "atölye 3: ipucu −15")
+	check(TownModel.hint_discount(save) < 20, "ipucu bedava olmaz")
 
 
 func test_junction() -> void:

@@ -26,7 +26,8 @@ func _ready() -> void:
 	var seed := hash(level.level_id)
 	var diff := JourneyModel.difficulty_for(level, _level_number)
 	model = JourneyModel.new(seed, maxi(level.minimum_solution_moves, 3), diff,
-			TownModel.journey_tolerance(GameState.data))
+			TownModel.journey_tolerance(GameState.data), TownModel.extra_camels(GameState.data),
+			TownModel.water_bonus_percent(GameState.data))
 
 	var box := UiKit.build_screen(self, 12)
 	var top := HBoxContainer.new()

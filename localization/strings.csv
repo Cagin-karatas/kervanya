@@ -182,3 +182,11 @@ HINT_PLACE,Drag this piece to the green square.,Bu parçayı yeşil kareye sür�
 COLORBLIND,Color-blind friendly,Renk körü dostu
 LARGE_TEXT,Large text,Büyük yazı
 REDUCE_MOTION,Reduce motion,Hareketi azalt
+B_AHIR,Stable,Ahır
+B_HAN,Inn,Han
+B_CESME,Fountain,Çeşme
+B_ATOLYE,Workshop,Atölye
+B_AHIR_FX,Journey: start with +%d camels,Yolculuk: başta +%d deve
+B_HAN_FX,Daily quest gold +%d%%,Günlük görev altını +%%%d
+B_CESME_FX,Journey water +%d%%,Yolculuk suyu +%%%d
+B_ATOLYE_FX,Hints cost %d gold less,İpucu %d altın daha ucuz
