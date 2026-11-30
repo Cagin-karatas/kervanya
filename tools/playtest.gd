@@ -190,7 +190,7 @@ func open_level_from_menu(n: int) -> bool:
 		var sc: ScrollContainer = current_scene.scroll
 		var area := sc.get_global_rect()
 		var guard := 0
-		while not area.encloses(b.get_global_rect()) and guard < 20:
+		while not area.encloses(b.get_global_rect()) and guard < 120:
 			var up := b.get_global_rect().position.y < area.position.y
 			var a := area.get_center() + Vector2(0, -area.size.y * 0.3 if up else area.size.y * 0.3)
 			var before := sc.scroll_vertical
@@ -847,13 +847,23 @@ func run_demo() -> void:
 		await frames(2)
 		await wait_scene("PuzzleBoard")
 		var b: Node = current_scene
+		if i == 60:
+			# Eski yol: sabit parçaya dokunmak reddedilir, açıklama görünür
+			await create_timer(0.4).timeout
+			await shot("d7_bolum_61_eski_yol")
+			var fc: Vector2i = b.level.fixed_tiles.keys()[0]
+			var before: String = b.model.signature()
+			await tap(b.canvas.get_global_transform() * b.canvas.cell_rect(fc).get_center())
+			await frames(3)
+			check(b.model.signature() == before, "sabit parçaya dokunmak tahtayı değiştirmez")
+			check(b.info_label.text == t("FIXED_TILE"), "sabit parça açıklaması görünüyor")
 		await play_solution(b)
 		var ok: bool = b.model.is_complete()
 		check(ok, "bölüm %d dokunuşla çözüldü" % (i + 1))
 		if ok:
 			check(b.level.stars_for(b.model.net_moves()) == 3, "bölüm %d çözümle 3 yıldız" % (i + 1))
 			solved += 1
-		if i == 34 or i == 59:
+		if i == 34 or i == 59 or i == 79:
 			await shot("d7_bolum_%d" % (i + 1))
 	notes.append("31-%d arası %d bölüm dokunuşla çözüldü" % [gs().level_count(), solved])
 	# 5) Yolculuk altını x2 (sonuç ekranında reklam)

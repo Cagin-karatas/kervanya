@@ -48,7 +48,7 @@ func _solve(level: LevelData, max_tiles: int) -> Dictionary:
 	var pool_total := 0
 	for t in level.tile_pool:
 		pool_total += int(level.tile_pool[t])
-	var free_cells := level.grid_width * level.grid_height - _blocked.size() - 2 \
+	var free_cells := level.grid_width * level.grid_height - _blocked.size() - 2 - level.fixed_tiles.size() \
 			- level.points_of_interest.size() - level.oasis_cells.size()
 	# Sınır "hamle bedeli" üzerindendir: derin kum karesi 2 sayılır.
 	var cost_cap := mini(pool_total, free_cells) * (LevelData.DUNE_COST if not level.dune_cells.is_empty() else 1)
@@ -86,7 +86,8 @@ func _dfs(cur: Vector2i, in_side: int, tiles: int, req: int) -> bool:
 	nodes += 1
 	if nodes > NODE_BUDGET:
 		return false
-	var lb := maxi(_min_dist_to_remaining(cur) - 1, 0)
+	# Alt sınır: kalan hedefe uzaklık. Eski yol kareleri bedelsiz olduğundan sayıları düşülür (kabul edilebilir sınır).
+	var lb := maxi(_min_dist_to_remaining(cur) - 1 - _level.fixed_tiles.size(), 0)
 	if _level.is_hub(cur):
 		if req == _required.size() and _pending.is_empty():
 			_found = _masks.duplicate()
@@ -120,6 +121,22 @@ func _dfs(cur: Vector2i, in_side: int, tiles: int, req: int) -> bool:
 	# Parça hücresi: tek çıkış (düz/köşe) veya iki çıkış (kavşak).
 	if tiles + lb > _limit:
 		return false
+	# Eski yol: parça sabittir; girilen kenar açık olmalı, kalan açıklıklardan devam edilir.
+	if _level.is_fixed(cur):
+		var fm := _level.fixed_mask(cur)
+		if fm & in_side == 0:
+			return false
+		var outs: Array[int] = []
+		for d in TileDefs.DIRS:
+			if d != in_side and fm & d:
+				outs.append(d)
+		if outs.size() == 2:
+			_pending.push_back([cur, outs[1]])
+			var okf := _go(cur, outs[0], tiles, req)
+			if not okf:
+				_pending.pop_back()
+			return okf
+		return outs.size() == 1 and _go(cur, outs[0], tiles, req)
 	for d in TileDefs.DIRS:
 		if d == in_side:
 			continue
@@ -168,7 +185,7 @@ func _go(frm: Vector2i, d: int, tiles: int, req: int) -> bool:
 		if not n_hub or _level.is_hub(frm):
 			return false
 		return _dfs(n, TileDefs.opposite(d), tiles, req)
-	var new_tiles := tiles + (0 if n_hub else _level.place_cost(n))
+	var new_tiles := tiles + (0 if n_hub or _level.is_fixed(n) else _level.place_cost(n))
 	if new_tiles > _limit:
 		return false
 	_visited[n] = true

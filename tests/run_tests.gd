@@ -31,6 +31,7 @@ func _initialize() -> void:
 		"test_economy",
 		"test_generated_levels_properties",
 		"test_town_model",
+		"test_fixed_tiles",
 		"test_junction",
 		"test_bridge",
 		"test_dune_oasis",
@@ -634,6 +635,49 @@ func test_town_model() -> void:
 	check(TownModel.hint_discount(save) < 20, "ipucu bedava olmaz")
 
 
+func test_fixed_tiles() -> void:
+	# El yapımı küçük tahta: köy (0,1) -> sabit düz (1,1) -> boş (2,1) -> hedef (3,1)
+	var d := {"level_id": "fx", "grid_width": 4, "grid_height": 3, "start_cell": [0, 1], "goal_cell": [3, 1],
+		"tile_pool": {"straight": 1, "corner": 1}, "move_limit": 5, "star_thresholds": [3, 4],
+		"fixed_tiles": [{"cell": [1, 1], "type": "straight", "rot": 1}]}
+	var l := LevelData.from_dict(d)
+	check(l.validate().is_empty(), "sabit parçalı bölüm geçerli: %s" % [l.validate()])
+	check(l.is_fixed(Vector2i(1, 1)) and l.fixed_mask(Vector2i(1, 1)) == TileDefs.E | TileDefs.W, "sabit parça yatay")
+	var res := RouteSolver.solve(l)
+	check(res["solvable"] and res["min_moves"] == 1, "çözücü sabit parçayı bedelsiz kullanır (min %d)" % res["min_moves"])
+	for p in res["placements"]:
+		check(p["cell"] != Vector2i(1, 1), "çözüm sabit kareye parça koymaz")
+	var m := BoardModel.new(l)
+	check(m.has_tile(Vector2i(1, 1)) and m.tray_count(TileDefs.Type.STRAIGHT) == 1, "sabit parça baştan tahtada, tepsi ayrı")
+	check(not m.rotate_tile(Vector2i(1, 1)), "sabit parça döndürülemez")
+	check(not m.move_tile(Vector2i(1, 1), Vector2i(1, 0)), "sabit parça taşınamaz")
+	check(not m.return_to_tray(Vector2i(1, 1)), "sabit parça tepsiye alınamaz")
+	check(m.moves_used == 0, "reddedilen işlem hamle yemez")
+	check(m.place_from_tray(TileDefs.Type.CORNER, Vector2i(2, 0)) and m.undo() and m.has_tile(Vector2i(1, 1)), "geri alma sabit parçayı silmez")
+	check(m.place_from_tray(TileDefs.Type.STRAIGHT, Vector2i(2, 1)) and m.is_complete(), "tek parçayla bağlanır")
+	m.reset()
+	check(m.has_tile(Vector2i(1, 1)) and m.moves_used == 0, "baştan başlayınca sabit parça yerinde")
+	check(HintAdvisor.next_action(m, l.solution)["kind"] != "remove", "ipucu sabit parçayı kaldırmaya çalışmaz")
+	# Yanlış yönde sabit parça: rota etrafından dolaşmalı
+	d["fixed_tiles"] = [{"cell": [1, 1], "type": "straight", "rot": 0}]
+	d["tile_pool"] = {"straight": 4, "corner": 4}
+	var l2 := LevelData.from_dict(d)
+	var r2 := RouteSolver.solve(l2)
+	check(r2["solvable"] and r2["min_moves"] > 1, "dikey sabit parça yolu kapatır, rota dolaşır (min %d)" % r2["min_moves"])
+	# Nehre köprü dışı sabit parça geçersiz
+	d["river_cells"] = [[1, 0], [1, 1], [1, 2]]
+	check(not LevelData.from_dict(d).validate().is_empty(), "nehirde düz sabit parça geçersiz")
+	# Eski Yol bölgesi: her bölümde sabit parça var, en az ikisi rotada; öğretim bölümü ilk bölümde
+	var first := LevelData.load_file("res://levels/level_061.json")
+	check(first.tutorial_key == "TUT_FIXED" and not first.fixed_tiles.is_empty(), "61. bölüm eski yol öğretimi")
+	for i in range(61, 81):
+		var path := "res://levels/level_%03d.json" % i
+		var dd: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		check(dd.get("fixed_tiles", []).size() >= 2, "%d: sabit parça var" % i)
+		check(LevelBaker.fixed_on_route(dd) >= 2, "%d: en az iki sabit parça rotada" % i)
+	check(Regions.of_index(70)["key"] == "REGION_OLDROAD", "71. bölüm Eski Yol bölgesinde")
+
+
 func test_junction() -> void:
 	var TD := TileDefs
 	check(TD.mask_of(TD.Type.JUNCTION, 0) == TD.N | TD.E | TD.S, "kavşak 0: K-D-G")
@@ -822,7 +866,7 @@ func test_dune_oasis() -> void:
 
 func test_demo_levels() -> void:
 	var levels := all_levels()
-	check(levels.size() == 60, "demo 60 bölüm (%d)" % levels.size())
+	check(levels.size() == 80, "demo 80 bölüm (%d)" % levels.size())
 	var dune_tut := false
 	var oasis_tut := false
 	for l in levels:
@@ -833,7 +877,7 @@ func test_demo_levels() -> void:
 	check(dune_tut, "kum öğretim bölümü kum içeriyor")
 	check(oasis_tut, "vaha öğretim bölümü vaha içeriyor")
 	var warns := LevelBaker.check_sequence(levels)
-	check(warns.is_empty(), "60 bölümde tekrar kuralı uyarısı yok: %s" % [warns])
+	check(warns.is_empty(), "bölümlerde tekrar kuralı uyarısı yok: %s" % [warns])
 	# Her bölüm çözümüyle hamle limiti içinde ve 3 yıldızla bitiyor
 	for l in levels:
 		var m := BoardModel.new(l)

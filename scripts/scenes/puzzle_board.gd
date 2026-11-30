@@ -68,7 +68,7 @@ func _ready() -> void:
 			canvas.tutorial_mode = "junction"
 		"TUT_BRIDGE":
 			canvas.tutorial_mode = "bridge"
-		"TUT_DUNE", "TUT_OASIS":
+		"TUT_DUNE", "TUT_OASIS", "TUT_FIXED":
 			canvas.tutorial_mode = "drag"
 	canvas.board_changed.connect(_on_board_changed)
 	canvas.rejected.connect(_on_rejected)
@@ -253,6 +253,8 @@ func _on_rejected(reason: String) -> void:
 		info_label.text = tr("BRIDGE_ON_RIVER")
 	elif reason == "dune_cost":
 		info_label.text = tr("DUNE_COST")
+	elif reason == "fixed":
+		info_label.text = tr("FIXED_TILE")
 	elif reason == "tap_tray":
 		info_label.text = tr("TAP_TRAY")
 		return

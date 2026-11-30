@@ -8,6 +8,7 @@ const LIST := [
 	{"key": "REGION_SAND", "from": 31, "to": 40, "art": "journey/obstacle_sandstorm.png"},
 	{"key": "REGION_OASIS", "from": 41, "to": 50, "art": "town/kuyu_3.png"},
 	{"key": "REGION_BAZAAR", "from": 51, "to": 60, "art": "hubs/market.png"},
+	{"key": "REGION_OLDROAD", "from": 61, "to": 80, "art": "tiles/rock_obj.png"},
 ]
 
 

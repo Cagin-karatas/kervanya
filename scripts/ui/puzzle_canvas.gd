@@ -168,6 +168,9 @@ func _on_press(pos: Vector2) -> void:
 		_begin_drag(pos)
 		return
 	var c := cell_at(pos)
+	if c.x >= 0 and model.is_fixed(c):
+		rejected.emit("fixed")
+		return
 	if c.x >= 0 and model.has_tile(c):
 		_press = {"source": "board", "cell": c, "start": pos}
 
@@ -320,8 +323,13 @@ func _draw() -> void:
 		var ps := _pop_scale(c)
 		if ps != 1.0:
 			tr_rect = tr_rect.grow(tr_rect.size.x * (ps - 1.0) / 2.0)
-		_draw_tile(tr_rect, t["type"], TileDefs.mask_of(t["type"], t["rot"]),
-				Color.WHITE if connected.has(c) else MOD_UNLIT)
+		var fixed := model.is_fixed(c)
+		var tint := Color.WHITE if connected.has(c) else MOD_UNLIT
+		if fixed:
+			tint *= Color(0.82, 0.78, 0.74)   # eski yol: taşlaşmış, soluk
+		_draw_tile(tr_rect, t["type"], TileDefs.mask_of(t["type"], t["rot"]), tint)
+		if fixed:
+			_draw_fixed_marks(tr_rect)
 		# Renk körü dostu: bağlı yolda renkten bağımsız beyaz noktalar
 		if connected.has(c) and UiKit.setting("colorblind"):
 			var m := TileDefs.mask_of(t["type"], t["rot"])
@@ -453,6 +461,17 @@ func _contact_shadow(r: Rect2, scale: float = 1.0) -> void:
 	for i in range(3):
 		draw_circle(Vector2.ZERO, r.size.x * 0.36 * scale * (1.0 - i * 0.18), Color(0.23, 0.13, 0.06, 0.12))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Eski yol parçası: dört köşede çivi başı (oynatılamaz olduğunu gösterir).
+func _draw_fixed_marks(r: Rect2) -> void:
+	var rad := r.size.x * 0.055
+	for k in [Vector2(0.14, 0.14), Vector2(0.86, 0.14), Vector2(0.14, 0.86), Vector2(0.86, 0.86)]:
+		var p: Vector2 = r.position + r.size * k
+		draw_circle(p + Vector2(1.5, 2.0), rad, Color(0, 0, 0, 0.3))
+		draw_circle(p, rad, Color("#3a2318"))
+		draw_circle(p, rad * 0.7, Color("#8c7b6b"))
+		draw_circle(p - Vector2(rad, rad) * 0.25, rad * 0.25, Color(1, 1, 1, 0.6))
 
 
 ## Kare köşesinde küçük yazılı rozet (hamle bedeli, vaha bonusu).

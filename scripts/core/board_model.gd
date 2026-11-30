@@ -38,6 +38,8 @@ func _init(p_level: LevelData, p_move_limit: int = -1) -> void:
 
 func reset() -> void:
 	tiles.clear()
+	for c in level.fixed_tiles:
+		tiles[c] = {"type": level.fixed_tiles[c]["type"], "rot": level.fixed_tiles[c]["rot"]}
 	tray.clear()
 	for t in TileDefs.TYPE_NAMES:
 		tray[t] = int(level.tile_pool.get(t, 0))
@@ -64,6 +66,11 @@ func is_hub(c: Vector2i) -> bool:
 
 func has_tile(c: Vector2i) -> bool:
 	return tiles.has(c)
+
+
+## Eski yol parçası: baştan tahtada, döndürülemez, taşınamaz, tepsiye alınamaz.
+func is_fixed(c: Vector2i) -> bool:
+	return level.is_fixed(c)
 
 
 func is_river(c: Vector2i) -> bool:
@@ -112,7 +119,7 @@ func tray_count(type: int) -> int:
 func placed_count(type: int) -> int:
 	var n := 0
 	for c in tiles:
-		if tiles[c]["type"] == type:
+		if tiles[c]["type"] == type and not is_fixed(c):
 			n += 1
 	return n
 
@@ -205,7 +212,7 @@ func place_from_tray(type: int, c: Vector2i) -> bool:
 
 
 func rotate_tile(c: Vector2i) -> bool:
-	if is_finished() or moves_left() <= 0 or not tiles.has(c):
+	if is_finished() or moves_left() <= 0 or not tiles.has(c) or is_fixed(c):
 		return false
 	var t: Dictionary = tiles[c]
 	var old_rot: int = t["rot"]
@@ -216,7 +223,7 @@ func rotate_tile(c: Vector2i) -> bool:
 
 
 func move_tile(from: Vector2i, to: Vector2i) -> bool:
-	if is_finished() or moves_left() <= 0 or not tiles.has(from) or from == to \
+	if is_finished() or moves_left() <= 0 or not tiles.has(from) or from == to or is_fixed(from) \
 			or not can_place(to, tiles[from]["type"]) or moves_left() < level.place_cost(to):
 		return false
 	var t: Dictionary = tiles[from]
@@ -229,7 +236,7 @@ func move_tile(from: Vector2i, to: Vector2i) -> bool:
 
 
 func return_to_tray(c: Vector2i) -> bool:
-	if is_finished() or not tiles.has(c):
+	if is_finished() or not tiles.has(c) or is_fixed(c):
 		return false
 	var t: Dictionary = tiles[c]
 	tiles.erase(c)
@@ -272,7 +279,7 @@ func add_moves(n: int) -> void:
 
 ## Testler ve hata ayıklama için durum özeti.
 func signature() -> String:
-	var keys := tiles.keys()
+	var keys := tiles.keys().filter(func(c: Vector2i) -> bool: return not is_fixed(c))
 	keys.sort()
 	var parts := PackedStringArray()
 	for c in keys:

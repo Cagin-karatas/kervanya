@@ -1,0 +1,140 @@
+{
+  "level_id": "w1_c4_l065",
+  "content_version": 1,
+  "world_id": 1,
+  "chapter_id": 4,
+  "grid_width": 7,
+  "grid_height": 8,
+  "start_cell": [
+    6,
+    0
+  ],
+  "goal_cell": [
+    0,
+    7
+  ],
+  "blocked_cells": [
+    [
+      6,
+      2
+    ]
+  ],
+  "points_of_interest": [],
+  "tile_pool": {
+    "straight": 8,
+    "corner": 2
+  },
+  "move_slack": 6,
+  "difficulty_score": 2,
+  "rhythm": "Nefes",
+  "template_id": "oldroad_05",
+  "tutorial_key": "",
+  "assist_after_fail_count": 3,
+  "seed": 10100,
+  "fixed_tiles": [
+    {
+      "cell": [
+        5,
+        2
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        2,
+        7
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        6,
+        1
+      ],
+      "type": "corner",
+      "rot": 3
+    },
+    {
+      "cell": [
+        5,
+        7
+      ],
+      "type": "corner",
+      "rot": 3
+    }
+  ],
+  "minimum_solution_moves": 8,
+  "move_limit": 14,
+  "star_thresholds": [
+    11,
+    13
+  ],
+  "solution": [
+    {
+      "cell": [
+        5,
+        1
+      ],
+      "type": "corner",
+      "rot": 1
+    },
+    {
+      "cell": [
+        5,
+        3
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        5,
+        4
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        5,
+        5
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        5,
+        6
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        4,
+        7
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        3,
+        7
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        1,
+        7
+      ],
+      "type": "straight",
+      "rot": 1
+    }
+  ]
+}

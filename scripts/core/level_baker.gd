@@ -78,6 +78,24 @@ static func _plays_within(level: LevelData, placements: Array, limit: int) -> bo
 	return m.is_complete()
 
 
+## Çözüm oynandığında rotaya bağlanan sabit (eski yol) parça sayısı.
+static func fixed_on_route(d: Dictionary) -> int:
+	var level := LevelData.from_dict(d)
+	var m := BoardModel.new(level, 999)
+	for p in level.solution:
+		m.place_from_tray(p["type"], p["cell"])
+		var guard := 0
+		while m.cell_mask(p["cell"]) != TileDefs.mask_of(p["type"], p["rot"]) and guard < 4:
+			m.rotate_tile(p["cell"])
+			guard += 1
+	var r := m.reachable()
+	var n := 0
+	for c in level.fixed_tiles:
+		if r.has(c):
+			n += 1
+	return n
+
+
 static func practical_moves(level: LevelData, placements: Array) -> int:
 	var m := BoardModel.new(level, 999)
 	for p in placements:
@@ -93,7 +111,8 @@ static func practical_moves(level: LevelData, placements: Array) -> int:
 ## opts: blocked (0-0.4 kapalı kare oranı), pois (pazar sayısı), spare_straight, spare_corner, move_slack,
 ##       junction (kavşak kullanılabilir), spare_junction,
 ##       river (tahtayı kesen nehir), river_meander (0-1 kıvrım olasılığı), spare_bridge,
-##       dunes (0-0.5 derin kum oranı), oases (vaha sayısı)
+##       dunes (0-0.5 derin kum oranı), oases (vaha sayısı),
+##       fixed (çözümden sabitlenen eski yol parçası sayısı), fixed_decoys (rotada olmayan sabit parça sayısı)
 static func generate(seed: int, w: int, h: int, opts: Dictionary = {}) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
@@ -184,6 +203,33 @@ static func generate(seed: int, w: int, h: int, opts: Dictionary = {}) -> Dictio
 			d["tile_pool"]["junction"] = counts["junction"] + int(opts.get("spare_junction", 0))
 		if counts["bridge"] > 0:
 			d["tile_pool"]["bridge"] = counts["bridge"] + int(opts.get("spare_bridge", 0))
+		# Eski yol: çözümdeki bazı parçalar baştan sabit konur (havuzdan düşer); istenirse
+		# rotada olmayan yanıltıcı sabit parçalar da eklenir. Seed sırası yalnız istenince değişir.
+		var n_fixed := int(opts.get("fixed", 0))
+		var n_decoy := int(opts.get("fixed_decoys", 0))
+		if n_fixed > 0 or n_decoy > 0:
+			var fixed := []
+			var used := {}
+			var sol: Array = first["data"]["solution"].duplicate()
+			var cand := sol.filter(func(p) -> bool: return p["type"] in ["straight", "corner"])
+			for k in range(mini(n_fixed, cand.size())):
+				var p: Dictionary = cand.pop_at(rng.randi_range(0, cand.size() - 1))
+				fixed.append(p.duplicate())
+				used[Vector2i(p["cell"][0], p["cell"][1])] = true
+				d["tile_pool"][p["type"]] = int(d["tile_pool"][p["type"]]) - 1
+			var on_route := {}
+			for p in sol:
+				on_route[Vector2i(p["cell"][0], p["cell"][1])] = true
+			for k in range(n_decoy):
+				for tries in range(20):
+					var c := Vector2i(rng.randi_range(0, w - 1), rng.randi_range(0, h - 1))
+					if taken.has(c) or river.has(c) or on_route.has(c) or used.has(c) or dunes.has([c.x, c.y]):
+						continue
+					var ty := "straight" if rng.randf() < 0.5 else "corner"
+					fixed.append({"cell": [c.x, c.y], "type": ty, "rot": rng.randi_range(0, 3 if ty == "corner" else 1)})
+					used[c] = true
+					break
+			d["fixed_tiles"] = fixed
 		var final := bake(d)
 		if final["ok"]:
 			return final
@@ -282,7 +328,7 @@ static func board_key(l: LevelData) -> String:
 	r.sort()
 	var du := l.dune_cells.duplicate()
 	du.sort()
-	return "%dx%d|%s|%s|%s|%s|%s|%s|%s|%s" % [l.grid_width, l.grid_height, l.start_cell, l.goal_cell, b, p, r, l.tile_pool, du, l.oasis_cells]
+	return "%dx%d|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [l.grid_width, l.grid_height, l.start_cell, l.goal_cell, b, p, r, l.tile_pool, du, l.oasis_cells, l.fixed_tiles]
 
 
 ## Plan §7 zorluk bileşenleri (her biri 0-2): rota, hamle, tahta, hedef, mekanik (parça havuzu darlığı).

@@ -21,6 +21,7 @@ var points_of_interest: Array[Vector2i] = []
 var river_cells: Array[Vector2i] = []  # yalnız köprü konabilen nehir kareleri
 var dune_cells: Array[Vector2i] = []   # derin kum: buraya parça koymak/taşımak 2 hamle
 var oasis_cells: Array[Vector2i] = []  # vaha: isteğe bağlı durak, rotaya bağlanınca +OASIS_BONUS hamle
+var fixed_tiles: Dictionary = {}  # eski yol: Vector2i -> {type, rot}; baştan tahtada, oynatılamaz
 var tile_pool: Dictionary = {}  # TileDefs.Type -> int
 var move_limit: int = 0
 var minimum_solution_moves: int = 0
@@ -65,6 +66,10 @@ static func from_dict(d: Dictionary) -> LevelData:
 		l.dune_cells.append(_vec(c))
 	for c in d.get("oasis_cells", []):
 		l.oasis_cells.append(_vec(c))
+	for f in d.get("fixed_tiles", []):
+		var ft := TileDefs.type_from_name(str(f.get("type", "")))
+		if ft != -1:
+			l.fixed_tiles[_vec(f.get("cell", [0, 0]))] = {"type": ft, "rot": int(f.get("rot", 0))}
 	var pool: Dictionary = d.get("tile_pool", {})
 	for key in pool:
 		var t := TileDefs.type_from_name(str(key))
@@ -107,6 +112,16 @@ func is_hub(c: Vector2i) -> bool:
 
 func is_dune(c: Vector2i) -> bool:
 	return dune_cells.has(c)
+
+
+func is_fixed(c: Vector2i) -> bool:
+	return fixed_tiles.has(c)
+
+
+func fixed_mask(c: Vector2i) -> int:
+	if not fixed_tiles.has(c):
+		return 0
+	return TileDefs.mask_of(fixed_tiles[c]["type"], fixed_tiles[c]["rot"])
 
 
 ## Bu kareye parça koymanın hamle bedeli.
@@ -179,6 +194,13 @@ func validate() -> PackedStringArray:
 			e.append("kum karesi ızgara dışında: %s" % c)
 		if hubs.has(c) or seen.has(c) or rseen.has(c):
 			e.append("kum karesi başka bir kareyle çakışıyor: %s" % c)
+	for c in fixed_tiles:
+		if not in_bounds(c):
+			e.append("eski yol karesi ızgara dışında: %s" % c)
+		if hubs.has(c) or seen.has(c) or dune_cells.has(c):
+			e.append("eski yol karesi başka bir kareyle çakışıyor: %s" % c)
+		if (fixed_tiles[c]["type"] == TileDefs.Type.BRIDGE) != rseen.has(c):
+			e.append("eski yol parçası karenin türüne uymuyor: %s" % c)
 	for t in tile_pool:
 		if tile_pool[t] < 0:
 			e.append("negatif parça sayısı")

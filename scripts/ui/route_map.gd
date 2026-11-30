@@ -102,7 +102,7 @@ func _draw_bands() -> void:
 		var y1: float = band["y1"]
 		var tint: Color = {"REGION_STONE": Color(0.55, 0.45, 0.35, 0.10), "REGION_RIVER": Color(0.3, 0.5, 0.7, 0.10),
 				"REGION_SAND": Color(0.85, 0.6, 0.3, 0.10), "REGION_OASIS": Color(0.25, 0.6, 0.55, 0.10),
-				"REGION_BAZAAR": Color(0.8, 0.4, 0.25, 0.10)}.get(key, Color(1, 1, 1, 0.05))
+				"REGION_BAZAAR": Color(0.8, 0.4, 0.25, 0.10), "REGION_OLDROAD": Color(0.5, 0.48, 0.45, 0.12)}.get(key, Color(1, 1, 1, 0.05))
 		draw_rect(Rect2(0, y0, size.x, y1 - y0), tint)
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(key)
@@ -112,7 +112,8 @@ func _draw_bands() -> void:
 				"REGION_RIVER": ["journey/obstacle_rock.png", "journey/palm.png"],
 				"REGION_SAND": ["journey/obstacle_sandstorm.png", "journey/obstacle_cactus.png"],
 				"REGION_OASIS": ["town/kuyu_3.png", "journey/palm.png"],
-				"REGION_BAZAAR": ["hubs/market.png", "hubs/city.png"]}.get(key, [])
+				"REGION_BAZAAR": ["hubs/market.png", "hubs/city.png"],
+				"REGION_OLDROAD": ["tiles/rock_obj.png", "journey/palm.png"]}.get(key, [])
 		var yy := y0 + BANNER_H + 60.0
 		while yy < y1 - 60.0 and not deco.is_empty():
 			# Süs, yolun o yükseklikte bulunduğu tarafın tersine konur.

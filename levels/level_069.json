@@ -1,0 +1,170 @@
+{
+  "level_id": "w1_c4_l069",
+  "content_version": 1,
+  "world_id": 1,
+  "chapter_id": 4,
+  "grid_width": 7,
+  "grid_height": 8,
+  "start_cell": [
+    0,
+    0
+  ],
+  "goal_cell": [
+    0,
+    7
+  ],
+  "blocked_cells": [
+    [
+      2,
+      0
+    ],
+    [
+      5,
+      1
+    ],
+    [
+      6,
+      2
+    ],
+    [
+      0,
+      3
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      1,
+      5
+    ],
+    [
+      0,
+      6
+    ]
+  ],
+  "points_of_interest": [],
+  "tile_pool": {
+    "straight": 6,
+    "corner": 4
+  },
+  "move_slack": 5,
+  "difficulty_score": 3,
+  "rhythm": "Vaha",
+  "template_id": "oldroad_09",
+  "tutorial_key": "",
+  "assist_after_fail_count": 3,
+  "seed": 14482,
+  "oasis_cells": [
+    [
+      3,
+      4
+    ]
+  ],
+  "fixed_tiles": [
+    {
+      "cell": [
+        1,
+        7
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        1,
+        1
+      ],
+      "type": "corner",
+      "rot": 0
+    },
+    {
+      "cell": [
+        3,
+        5
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        4,
+        0
+      ],
+      "type": "straight",
+      "rot": 0
+    }
+  ],
+  "minimum_solution_moves": 8,
+  "move_limit": 13,
+  "star_thresholds": [
+    10,
+    12
+  ],
+  "solution": [
+    {
+      "cell": [
+        1,
+        0
+      ],
+      "type": "corner",
+      "rot": 2
+    },
+    {
+      "cell": [
+        2,
+        1
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        3,
+        1
+      ],
+      "type": "corner",
+      "rot": 2
+    },
+    {
+      "cell": [
+        3,
+        2
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        3,
+        3
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        3,
+        6
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        3,
+        7
+      ],
+      "type": "corner",
+      "rot": 3
+    },
+    {
+      "cell": [
+        2,
+        7
+      ],
+      "type": "straight",
+      "rot": 1
+    }
+  ]
+}

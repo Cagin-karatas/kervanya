@@ -37,7 +37,8 @@ func _initialize() -> void:
 				"junction": ls.get("junction", false), "spare_junction": ls.get("spare_junction", 0),
 				"river": ls.get("river", false), "river_meander": ls.get("river_meander", 0.3),
 				"spare_bridge": ls.get("spare_bridge", 0),
-				"dunes": ls.get("dunes", 0.0), "oases": ls.get("oases", 0)})
+				"dunes": ls.get("dunes", 0.0), "oases": ls.get("oases", 0),
+				"fixed": ls.get("fixed", 0), "fixed_decoys": ls.get("fixed_decoys", 0)})
 			if not r["ok"]:
 				why["üretilemedi"] += 1
 				continue
@@ -66,6 +67,10 @@ func _initialize() -> void:
 				if not on_dune:
 					why["kum yok"] = int(why.get("kum yok", 0)) + 1
 					continue
+			# Eski yol bölümlerinde sabit parçaların en az ikisi gerçekten rotada olmalı.
+			if int(ls.get("fixed", 0)) > 0 and LevelBaker.fixed_on_route(d) < mini(2, int(ls["fixed"])):
+				why["eski yol rotada değil"] = int(why.get("eski yol rotada değil", 0)) + 1
+				continue
 			if ls.get("need_alternative", false) and not LevelBaker.has_alternative(d):
 				why["alternatif yok"] += 1
 				continue

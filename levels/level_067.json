@@ -1,0 +1,173 @@
+{
+  "level_id": "w1_c4_l067",
+  "content_version": 1,
+  "world_id": 1,
+  "chapter_id": 4,
+  "grid_width": 7,
+  "grid_height": 8,
+  "start_cell": [
+    0,
+    0
+  ],
+  "goal_cell": [
+    6,
+    7
+  ],
+  "blocked_cells": [
+    [
+      3,
+      1
+    ],
+    [
+      1,
+      4
+    ],
+    [
+      5,
+      4
+    ],
+    [
+      2,
+      6
+    ],
+    [
+      5,
+      6
+    ],
+    [
+      2,
+      7
+    ]
+  ],
+  "points_of_interest": [
+    [
+      1,
+      5
+    ]
+  ],
+  "tile_pool": {
+    "straight": 7,
+    "corner": 3
+  },
+  "move_slack": 4,
+  "difficulty_score": 5,
+  "rhythm": "Pazar",
+  "template_id": "oldroad_07",
+  "tutorial_key": "",
+  "assist_after_fail_count": 3,
+  "seed": 12101,
+  "fixed_tiles": [
+    {
+      "cell": [
+        0,
+        2
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        6,
+        6
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        0,
+        1
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        5,
+        0
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        5,
+        2
+      ],
+      "type": "corner",
+      "rot": 2
+    }
+  ],
+  "minimum_solution_moves": 8,
+  "move_limit": 12,
+  "star_thresholds": [
+    10,
+    11
+  ],
+  "solution": [
+    {
+      "cell": [
+        0,
+        3
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        0,
+        4
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        0,
+        5
+      ],
+      "type": "corner",
+      "rot": 0
+    },
+    {
+      "cell": [
+        2,
+        5
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        3,
+        5
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        4,
+        5
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        5,
+        5
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        6,
+        5
+      ],
+      "type": "corner",
+      "rot": 2
+    }
+  ]
+}

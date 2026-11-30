@@ -1,0 +1,183 @@
+{
+  "level_id": "w1_c4_l068",
+  "content_version": 1,
+  "world_id": 1,
+  "chapter_id": 4,
+  "grid_width": 7,
+  "grid_height": 8,
+  "start_cell": [
+    0,
+    1
+  ],
+  "goal_cell": [
+    5,
+    7
+  ],
+  "blocked_cells": [
+    [
+      4,
+      0
+    ],
+    [
+      6,
+      0
+    ]
+  ],
+  "points_of_interest": [],
+  "tile_pool": {
+    "straight": 7,
+    "corner": 2,
+    "bridge": 1
+  },
+  "move_slack": 5,
+  "difficulty_score": 3,
+  "rhythm": "Nehir",
+  "template_id": "oldroad_08",
+  "tutorial_key": "",
+  "assist_after_fail_count": 3,
+  "seed": 13100,
+  "river_cells": [
+    [
+      0,
+      3
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      2,
+      2
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      3,
+      3
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      4,
+      4
+    ],
+    [
+      4,
+      3
+    ],
+    [
+      5,
+      3
+    ],
+    [
+      6,
+      3
+    ]
+  ],
+  "fixed_tiles": [
+    {
+      "cell": [
+        5,
+        5
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        5,
+        4
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        6,
+        5
+      ],
+      "type": "corner",
+      "rot": 1
+    }
+  ],
+  "minimum_solution_moves": 8,
+  "move_limit": 13,
+  "star_thresholds": [
+    10,
+    12
+  ],
+  "solution": [
+    {
+      "cell": [
+        1,
+        1
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        2,
+        1
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        3,
+        1
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        4,
+        1
+      ],
+      "type": "straight",
+      "rot": 1
+    },
+    {
+      "cell": [
+        5,
+        1
+      ],
+      "type": "corner",
+      "rot": 2
+    },
+    {
+      "cell": [
+        5,
+        2
+      ],
+      "type": "straight",
+      "rot": 0
+    },
+    {
+      "cell": [
+        5,
+        3
+      ],
+      "type": "bridge",
+      "rot": 0
+    },
+    {
+      "cell": [
+        5,
+        6
+      ],
+      "type": "straight",
+      "rot": 0
+    }
+  ]
+}

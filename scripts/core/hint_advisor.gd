@@ -11,6 +11,8 @@ static func next_action(model: BoardModel, solution: Array) -> Dictionary:
 	for s in solution:
 		want[s["cell"]] = s
 	for c in model.tiles:
+		if model.is_fixed(c):
+			continue
 		if not want.has(c) or int(model.tiles[c]["type"]) != int(want[c]["type"]):
 			return {"kind": "remove", "cell": c, "type": int(model.tiles[c]["type"]), "rot": int(model.tiles[c]["rot"])}
 	for s in solution:

@@ -22,7 +22,7 @@ static func set_of(item: String) -> Dictionary:
 
 ## Bölge (Regions.LIST sırası) -> set: Taş Vadi anatolia, Nehir Boyu river, Kum Denizi ve Vaha Yolu desert,
 ## Büyük Çarşı bazaar.
-const REGION_SET := [0, 1, 2, 2, 3]
+const REGION_SET := [0, 1, 2, 2, 3, 1]
 
 
 static func set_for_region(region_index: int) -> Dictionary:

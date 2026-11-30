@@ -190,3 +190,6 @@ B_AHIR_FX,Journey: start with +%d camels,Yolculuk: başta +%d deve
 B_HAN_FX,Daily quest gold +%d%%,Günlük görev altını +%%%d
 B_CESME_FX,Journey water +%d%%,Yolculuk suyu +%%%d
 B_ATOLYE_FX,Hints cost %d gold less,İpucu %d altın daha ucuz
+REGION_OLDROAD,Old Road,Eski Yol
+TUT_FIXED,"Studded pieces are the old road: they can't be moved or rotated. Build your route around them.","Çivili parçalar eski yoldur: taşınamaz, döndürülemez. Rotanı onlara göre kur."
+FIXED_TILE,This is the old road: it can't be moved or rotated.,Bu eski yol: taşınamaz ve döndürülemez.
