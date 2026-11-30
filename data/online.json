@@ -1,0 +1,6 @@
+{
+  "comment": "Supabase istemci ayarı. publishable anahtar uygulamaya gömülmek içindir; veri erişimi RLS ile korunur. Gizli (secret/service_role) anahtar asla buraya konmaz.",
+  "supabase_url": "https://clnxywqqovgxeeazhfuu.supabase.co",
+  "supabase_publishable_key": "sb_publishable_VCr23RcRmj8DjyNa1115xA_4arj3kbu",
+  "game_center_daily_leaderboard": "kervanya.daily"
+}
