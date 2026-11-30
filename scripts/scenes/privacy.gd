@@ -22,7 +22,7 @@ func _ready() -> void:
 	scroll.add_child(text)
 	if first_time:
 		box.add_child(UiKit.button(tr("PRIVACY_ACCEPT"), _choose.bind(true), 130))
-		box.add_child(UiKit.button(tr("PRIVACY_ESSENTIAL"), _choose.bind(false), 110))
+		box.add_child(UiKit.button(tr("PRIVACY_ESSENTIAL"), _choose.bind(false), 110, "secondary"))
 	else:
 		var on := GameState.analytics_allowed()
 		box.add_child(UiKit.label(tr("PRIVACY_CURRENT") % (tr("ON") if on else tr("OFF")), 34, UiKit.MUTED))

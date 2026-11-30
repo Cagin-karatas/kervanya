@@ -386,6 +386,147 @@ def props():
     render(skin, "journey/water.png", 128)
 
 
+# ---------------------------------------------------------------- sahne arka planları (1080x1920)
+def _dune(y, amp, col, seed, w=1080, h=1920, k=3):
+    rng = random.Random(seed)
+    pts = []
+    n = 12
+    ph = [rng.uniform(0, 6.28) for _ in range(k)]
+    fr = [rng.uniform(0.6, 1.8) * (i + 1) for i in range(k)]
+    for i in range(n + 1):
+        x = w * i / n
+        yy = y + sum(amp / (j + 1) * math.sin(x / w * 6.28 * fr[j] / 2 + ph[j]) for j in range(k))
+        pts.append((x, yy))
+    d = f"M0 {h} L0 {pts[0][1]:.0f} "
+    for i in range(1, len(pts)):
+        (x0, y0), (x1, y1) = pts[i - 1], pts[i]
+        d += f"Q {x0 + (x1 - x0) / 2:.0f} {y0:.0f} {x1:.0f} {y1:.0f} "
+    d += f"L{w} {h}z"
+    return f'<path d="{d}" fill="{col}"/>'
+
+
+def _caravan_sil(x, y, s, col):
+    one = ('<path d="M-30 4 C -30 -14, -18 -26, -6 -16 C 4 -30, 22 -24, 26 -6 L 34 -26 C 36 -34, 46 -36, 50 -30 L 52 -22 '
+           'L 42 -20 L 34 2 C 24 10, -20 12, -30 4z M-24 2 v22 M-14 2 v22 M14 2 v22 M24 2 v22" fill="{c}" stroke="{c}" stroke-width="5"/>').format(c=col)
+    return "".join(f'<g transform="translate({x + i * 95 * s} {y}) scale({s})">{one}</g>' for i in range(4))
+
+
+def _palm_sil(x, y, s, col):
+    fr = "".join(f'<ellipse cx="{math.cos(math.radians(a)) * 34}" cy="{-120 + math.sin(math.radians(a)) * 34}" rx="44" ry="11" '
+                 f'transform="rotate({a} {math.cos(math.radians(a)) * 34} {-120 + math.sin(math.radians(a)) * 34})" fill="{col}"/>'
+                 for a in (200, -20, 235, -55, 270, 160, 20))
+    return (f'<g transform="translate({x} {y}) scale({s})"><path d="M0 0 C 6 -40, -8 -80, 0 -120" stroke="{col}" stroke-width="12" fill="none"/>'
+            f'{fr}</g>')
+
+
+def _city_sil(x, y, s, col):
+    return (f'<g transform="translate({x} {y}) scale({s})" fill="{col}">'
+            '<rect x="-160" y="-60" width="320" height="60"/><rect x="-120" y="-110" width="80" height="60"/>'
+            '<path d="M-110 -110 a30 30 0 0 1 60 0z"/><rect x="40" y="-100" width="90" height="50"/>'
+            '<path d="M45 -100 a40 36 0 0 1 80 0z"/><rect x="-20" y="-190" width="16" height="140"/>'
+            '<path d="M-24 -190 l12 -26 l12 26z"/><rect x="-200" y="-40" width="60" height="40"/><rect x="150" y="-36" width="70" height="36"/></g>')
+
+
+def _stars(n, h, seed):
+    rng = random.Random(seed)
+    return "".join(f'<circle cx="{rng.uniform(0, 1080):.0f}" cy="{rng.uniform(0, h):.0f}" r="{rng.uniform(1.2, 3.2):.1f}" '
+                   f'fill="#fff6dc" opacity="{rng.uniform(0.25, 0.8):.2f}"/>' for _ in range(n))
+
+
+def _sky(stops, horizon, sun=None):
+    st = "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in stops)
+    out = f'<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">{st}</linearGradient>'
+    out += '<radialGradient id="glow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs>'
+    out += f'<rect width="1080" height="1920" fill="url(#sky)"/>'
+    if sun:
+        x, y, r = sun
+        out += f'<circle cx="{x}" cy="{y}" r="{r * 4}" fill="url(#glow)"/><circle cx="{x}" cy="{y}" r="{r}" fill="#ffe6a8"/>'
+    return out
+
+
+def backgrounds():
+    # Menü: alacakaranlıkta çöl, uzakta kervan, kenarlarda palmiyeler
+    menu = (_sky([(0, "#1d2440"), (0.32, "#5a3b52"), (0.5, "#c46a45"), (0.6, "#f0a85a")], 0.6, (760, 1100, 90))
+            + _stars(70, 700, 1)
+            + _city_sil(280, 1150, 1.1, "#6b3a3a")
+            + _dune(1150, 60, "#b8693f", 2) + _caravan_sil(520, 1180, 0.9, "#5a2e22")
+            + _dune(1300, 80, "#c98448", 3) + _dune(1480, 90, "#a9653a", 4) + _dune(1680, 70, "#7d4529", 5)
+            + _palm_sil(60, 1620, 2.4, "#3c2016") + _palm_sil(1010, 1700, 2.0, "#3c2016"))
+    render(menu, "ui/bg_menu.png", 1080, vb=(1080, 1920), w=1080, h=1920)
+    # Kasaba: gün batımı, ufukta kubbeler
+    town = (_sky([(0, "#2a2f55"), (0.35, "#7a4a5c"), (0.55, "#e0884f"), (0.62, "#f6c070")], 0.6, (300, 1080, 70))
+            + _city_sil(760, 1170, 1.6, "#7a4436") + _city_sil(260, 1190, 1.0, "#8c4e3a")
+            + _dune(1190, 40, "#c98448", 6) + _dune(1380, 60, "#b06e40", 7) + _dune(1620, 60, "#8a4f30", 8)
+            + _palm_sil(980, 1600, 2.2, "#3c2016"))
+    render(town, "ui/bg_town.png", 1080, vb=(1080, 1920), w=1080, h=1920)
+    # Bulmaca: tepeden kum; kenarlarda palmiye yaprakları, düşük kontrast
+    rng = random.Random(9)
+    ripples = "".join(f'<path d="M{-50} {y} q 270 {rng.uniform(-40, 40):.0f} 540 0 t 540 0 t 540 0" stroke="#b9895a" stroke-width="5" fill="none" opacity=".35"/>'
+                      for y in range(60, 1920, 70))
+    leaves = "".join(f'<g transform="translate({x} {y}) rotate({a})">' + "".join(
+        f'<ellipse cx="{math.cos(math.radians(b)) * 90}" cy="{math.sin(math.radians(b)) * 90}" rx="120" ry="26" '
+        f'transform="rotate({b} {math.cos(math.radians(b)) * 90} {math.sin(math.radians(b)) * 90})" fill="#2f6b45" opacity=".9"/>'
+        for b in (0, 50, 100, 150, 200, 250, 300)) + '</g>' for x, y, a in [(-30, -20, 10), (1110, 1950, 30), (1120, 260, 0), (-40, 1700, 20)])
+    puzzle = (f'<defs><radialGradient id="vig" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/>'
+              f'<stop offset="1" stop-color="#1a0c04" stop-opacity=".75"/></radialGradient></defs>'
+              '<rect width="1080" height="1920" fill="#c99a62"/>' + ripples
+              + "".join(f'<ellipse cx="{rng.uniform(0, 1080):.0f}" cy="{rng.uniform(0, 1920):.0f}" rx="{rng.uniform(120, 260):.0f}" ry="{rng.uniform(60, 120):.0f}" fill="#a87443" opacity=".25"/>' for _ in range(14))
+              + leaves + '<rect width="1080" height="1920" fill="url(#vig)"/>')
+    render(puzzle, "ui/bg_puzzle.png", 1080, vb=(1080, 1920), w=1080, h=1920)
+    # Genel ekranlar: koyu gece mavisi-mor, ufukta hafif dunlar (yazı okunur kalsın)
+    plain = (_sky([(0, "#1b1d33"), (0.55, "#3b2a3a"), (0.8, "#5a3428"), (1, "#3a2016")], 0.8)
+             + _stars(90, 1100, 3) + _dune(1560, 50, "#4a2a1e", 10) + _dune(1720, 50, "#3a2016", 11))
+    render(plain, "ui/bg_plain.png", 1080, vb=(1080, 1920), w=1080, h=1920)
+
+
+# ---------------------------------------------------------------- arayüz parçaları (9 parçalı dokular)
+def _btn_svg(top, base, edge, pressed=False):
+    lift = 4 if pressed else 14
+    return (f'<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}"/>'
+            f'<stop offset="1" stop-color="{base}"/></linearGradient></defs>'
+            f'<rect x="4" y="{18 - lift + 4}" width="232" height="{108 - (14 - lift)}" rx="38" fill="{edge}" stroke="{OL}" stroke-width="5"/>'
+            f'<rect x="4" y="{18 - lift + (14 - lift) * 0 + (lift - 14) + 4 if False else (4 if not pressed else 14)}" width="232" height="96" rx="38" fill="url(#g)" stroke="{OL}" stroke-width="5"/>'
+            f'<path d="M40 {(4 if not pressed else 14) + 16} h160" stroke="#fff" stroke-width="10" opacity=".35"/>')
+
+
+def ui_parts():
+    for name, top, base, edge in [("primary", "#f08a4f", "#c8653a", "#7a3418"),
+                                  ("secondary", "#4cc0b4", "#2a8f86", "#155a54"),
+                                  ("gold", "#ffd36e", "#e0a93b", "#8a5a16"),
+                                  ("disabled", "#857a70", "#655c54", "#3e3833")]:
+        render(_btn_svg(top, base, edge), f"ui/btn_{name}.png", 240, vb=(240, 124), w=240, h=124)
+        render(_btn_svg(top, base, edge, True), f"ui/btn_{name}_pressed.png", 240, vb=(240, 124), w=240, h=124)
+    panel = ('<defs><linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b3426"/>'
+             '<stop offset="1" stop-color="#2e2018"/></linearGradient></defs>'
+             f'<rect x="6" y="10" width="228" height="228" rx="34" fill="#140b06" opacity=".45"/>'
+             f'<rect x="4" y="4" width="228" height="228" rx="34" fill="url(#p)" stroke="{OL}" stroke-width="5"/>'
+             '<rect x="14" y="14" width="208" height="208" rx="26" fill="none" stroke="#c9963f" stroke-width="3" opacity=".75"/>'
+             '<path d="M40 22 h156" stroke="#fff" stroke-width="4" opacity=".08"/>')
+    render(panel, "ui/panel_card.png", 240, vb=(240, 240), w=240, h=240)
+    # Açık (parşömen) kart: sonuç ve diyalog pencereleri
+    paper = ('<defs><linearGradient id="q" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbefd2"/>'
+             '<stop offset="1" stop-color="#ead3a4"/></linearGradient></defs>'
+             f'<rect x="6" y="12" width="228" height="226" rx="34" fill="#140b06" opacity=".45"/>'
+             f'<rect x="4" y="4" width="228" height="228" rx="34" fill="url(#q)" stroke="{OL}" stroke-width="5"/>'
+             '<rect x="16" y="16" width="204" height="204" rx="24" fill="none" stroke="#c8653a" stroke-width="3" stroke-dasharray="10 7" opacity=".6"/>')
+    render(paper, "ui/panel_paper.png", 240, vb=(240, 240), w=240, h=240)
+    # Başlık kurdelesi
+    ribbon = (f'<path d="M10 30 h40 v60 h-40 l18 -30z" fill="#8f3a22" stroke="{OL}" stroke-width="5"/>'
+              f'<path d="M470 30 h-40 v60 h40 l-18 -30z" fill="#8f3a22" stroke="{OL}" stroke-width="5"/>'
+              f'<rect x="40" y="10" width="400" height="72" rx="10" fill="#c8453a" stroke="{OL}" stroke-width="5"/>'
+              '<path d="M56 24 h368" stroke="#fff" stroke-width="5" opacity=".3"/>'
+              '<path d="M50 72 h380" stroke="#e0a93b" stroke-width="4" stroke-dasharray="12 8"/>')
+    render(ribbon, "ui/ribbon.png", 480, vb=(480, 100), w=480, h=100)
+    # Hamle simgesi: kum saati
+    hg = (f'<path d="M70 30 h116 M70 226 h116" stroke="{OL}" stroke-width="22"/>'
+          '<path d="M70 30 h116 M70 226 h116" stroke="#a8693a" stroke-width="12"/>'
+          f'<path d="M84 40 C 84 100, 120 112, 120 128 C 120 144, 84 156, 84 216 h88 C 172 156, 136 144, 136 128 C 136 112, 172 100, 172 40z" fill="#dff3f6" {S(8)}/>'
+          '<path d="M100 70 h56 C 150 100, 132 112, 128 124 C 124 112, 106 100, 100 70z" fill="#e0a93b"/>'
+          '<path d="M128 140 v40 M96 210 C 104 180, 152 180, 160 210z" fill="#e0a93b" stroke="#e0a93b" stroke-width="6"/>'
+          '<path d="M96 56 C 96 80, 104 92, 110 98" stroke="#fff" stroke-width="7" fill="none" opacity=".8"/>')
+    render(hg, "ui/moves.png", 128)
+
+
 # ---------------------------------------------------------------- zemin dokuları (kesintisiz)
 def _tile_noise(n, rng, octaves):
     """Kenarları birleşen gürültü: tam sayı frekanslı sinüslerin toplamı."""
@@ -449,7 +590,7 @@ def textures():
 
 
 if __name__ == "__main__":
-    groups = {"items": items, "camels": camels, "textures": textures, "props": props}
+    groups = {"items": items, "camels": camels, "textures": textures, "props": props, "backgrounds": backgrounds, "ui": ui_parts}
     try:
         groups.update({"buildings": buildings})
     except NameError:

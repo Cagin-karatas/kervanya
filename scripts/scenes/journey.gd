@@ -31,10 +31,12 @@ func _ready() -> void:
 
 	var box := UiKit.build_screen(self, 12)
 	var top := HBoxContainer.new()
-	var title := UiKit.label(tr("JOURNEY_TITLE"), 52, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_LEFT)
+	var title := UiKit.label(tr("JOURNEY_TITLE"), 56, Color("#fff1cf"), HORIZONTAL_ALIGNMENT_LEFT)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_color_override("font_outline_color", Color(0.23, 0.12, 0.06))
+	title.add_theme_constant_override("outline_size", 14)
 	top.add_child(title)
-	var skip := UiKit.button(tr("SKIP"), _on_skip, 90)
+	var skip := UiKit.button(tr("SKIP"), _on_skip, 90, "secondary")
 	skip.size_flags_horizontal = Control.SIZE_FILL
 	skip.custom_minimum_size.x = 180
 	top.add_child(skip)
@@ -43,7 +45,8 @@ func _ready() -> void:
 	progress = ProgressBar.new()
 	progress.max_value = 1.0
 	progress.show_percentage = false
-	progress.custom_minimum_size.y = 24
+	progress.custom_minimum_size.y = 26
+	_bar_style(progress, Color("#e0a93b"))
 	box.add_child(progress)
 
 	water_bar = ProgressBar.new()
@@ -60,12 +63,15 @@ func _ready() -> void:
 	box.add_child(water_bar)
 
 	var stats := HBoxContainer.new()
-	hits_label = UiKit.label("", 36, UiKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	hits_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stats.add_child(hits_label)
-	bonus_label = UiKit.label("", 36, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_RIGHT)
-	bonus_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stats.add_child(bonus_label)
+	var hp := UiKit.pill("caravan/camel_side.png", "", 34)
+	hits_label = hp.find_child("Text", true, false)
+	stats.add_child(hp)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stats.add_child(gap)
+	var bp := UiKit.pill("ui/gold.png", "", 34)
+	bonus_label = bp.find_child("Text", true, false)
+	stats.add_child(bp)
 	box.add_child(stats)
 
 	view = JourneyView.new()
@@ -73,7 +79,7 @@ func _ready() -> void:
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(view)
 
-	info_label = UiKit.label(tr("JOURNEY_HELP"), 32, UiKit.MUTED)
+	info_label = UiKit.label(tr("JOURNEY_HELP"), 32, Color("#e9d8b8"))
 	box.add_child(info_label)
 
 	_count_label = UiKit.label("3", 200, UiKit.ACCENT)
@@ -92,6 +98,22 @@ func _ready() -> void:
 	AudioManager.play_music("journey")
 	AnalyticsService.track("journey_start", {"level_number": _level_number, "difficulty": diff})
 	_refresh()
+
+
+## İlerleme çubuğu: koyu yuva, kenarlı renkli dolgu.
+static func _bar_style(bar: ProgressBar, col: Color) -> void:
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = col
+	fill.set_corner_radius_all(12)
+	fill.border_color = col.lightened(0.35)
+	fill.border_width_top = 3
+	bar.add_theme_stylebox_override("fill", fill)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.08, 0.05, 0.03, 0.7)
+	bg.border_color = Color("#3a2318")
+	bg.set_border_width_all(3)
+	bg.set_corner_radius_all(12)
+	bar.add_theme_stylebox_override("background", bg)
 
 
 func _process(delta: float) -> void:

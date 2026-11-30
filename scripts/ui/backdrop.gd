@@ -11,7 +11,7 @@ var key := ""
 
 
 func _init(p_key: String = "") -> void:
-	key = p_key
+	key = p_key if not p_key.is_empty() else "plain"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -28,7 +28,10 @@ func _draw() -> void:
 		var s := maxf(size.x / ts.x, size.y / ts.y)
 		var sz := ts * s
 		draw_texture_rect(t, Rect2((size - sz) / 2.0, sz), false)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.1, 0.06, 0.03, 0.35))
+		# Yazı okunurluğu için hafif karartma (sahneye göre)
+		var dim: float = {"menu": 0.18, "town": 0.15, "puzzle": 0.22, "plain": 0.0}.get(key, 0.3)
+		if dim > 0.0:
+			draw_rect(Rect2(Vector2.ZERO, size), Color(0.1, 0.06, 0.03, dim))
 		return
 	var steps := 24
 	for i in range(steps):

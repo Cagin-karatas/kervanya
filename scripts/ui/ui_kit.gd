@@ -1,12 +1,15 @@
 class_name UiKit
 extends RefCounted
-## Gri prototip için ortak arayüz yardımcıları: renkler, güvenli alan, butonlar.
+## Ortak arayüz yardımcıları: renkler, güvenli alan, butonlar, kartlar, başlık çubuğu.
+## Buton ve kartlar tools/gen_art.py'nin ürettiği 9 parçalı dokularla çizilir (ui/btn_*.png, ui/panel_*.png).
 
 const BG := Color("#2b2622")
 const PANEL := Color("#3a332d")
 const TEXT := Color("#f3ead9")
 const MUTED := Color("#a79a88")
 const ACCENT := Color("#e0a93b")
+const INK := Color("#3a2318")        # parşömen kart üstündeki yazı
+const INK_MUTED := Color("#7a5a40")
 
 
 ## Arka plan + güvenli alan kenar boşlukları + dikey kutu kurar, kutuyu döndürür.
@@ -27,6 +30,101 @@ static func build_screen(root: Control, separation: int = 24, backdrop: String =
 	return box
 
 
+## Başlık çubuğu: solda geri düğmesi, ortada kurdeleli başlık. Ekranın en üstüne konur.
+static func header(title: String, back_text: String, on_back: Callable) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	var back := button(back_text, on_back, 96, "secondary")
+	back.size_flags_horizontal = Control.SIZE_FILL
+	back.custom_minimum_size.x = 200
+	back.add_theme_font_size_override("font_size", int(36 * text_scale()))
+	row.add_child(back)
+	var t := label(title, 60, Color("#fff1cf"))
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.autowrap_mode = TextServer.AUTOWRAP_OFF
+	t.add_theme_color_override("font_outline_color", Color(0.23, 0.12, 0.06))
+	t.add_theme_constant_override("outline_size", 14)
+	t.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.4))
+	t.add_theme_constant_override("shadow_offset_y", 5)
+	row.add_child(t)
+	# Başlığı ortalamak için geri düğmesi kadar boşluk
+	var pad := Control.new()
+	pad.custom_minimum_size.x = 200
+	row.add_child(pad)
+	return row
+
+
+## Kart arka planı. kind: "dark" (koyu deri, altın çizgi) ya da "paper" (parşömen).
+static func card_style(kind: String = "dark", pad: int = 24) -> StyleBox:
+	var t := Art.tex("ui/panel_%s.png" % ("paper" if kind == "paper" else "card"))
+	if t != null:
+		var sb := StyleBoxTexture.new()
+		sb.texture = t
+		sb.set_texture_margin_all(44)
+		sb.set_content_margin_all(pad)
+		sb.content_margin_left = pad + 6
+		sb.content_margin_right = pad + 6
+		return sb
+	var f := StyleBoxFlat.new()
+	f.bg_color = Color("#f3e2bf") if kind == "paper" else PANEL
+	f.set_corner_radius_all(28)
+	f.set_content_margin_all(pad)
+	return f
+
+
+## Kurdele başlık (sonuç ekranı): kırmızı kurdele üstünde büyük yazı. good=false ise gri-kahve.
+static func ribbon(text: String, good: bool = true) -> Control:
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(0, 150)
+	var t := TextureRect.new()
+	t.texture = Art.tex("ui/ribbon.png")
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_SCALE
+	t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	t.offset_left = -30
+	t.offset_right = 30
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not good:
+		t.modulate = Color(0.55, 0.5, 0.48)
+	holder.add_child(t)
+	var l := label(text, 64, Color("#fff4dc"))
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	l.offset_bottom = -12
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_color_override("font_outline_color", Color(0.35, 0.1, 0.05))
+	l.add_theme_constant_override("outline_size", 12)
+	holder.add_child(l)
+	return holder
+
+
+## İkonlu küçük gösterge (hamle, altın): koyu hap içinde ikon + sayı.
+static func pill(icon_rel: String, text: String, font_size: int = 40) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.1, 0.06, 0.03, 0.72)
+	sb.border_color = Color("#c9963f")
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(40)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 26
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	p.add_theme_stylebox_override("panel", sb)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	p.add_child(row)
+	var ic := icon(icon_rel, font_size * 1.3)
+	if ic != null:
+		row.add_child(ic)
+	var l := label(text, font_size, Color("#fff1cf"))
+	l.name = "Text"
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(l)
+	return p
+
+
 ## Mobilde çentik/gezinme çubuğu boşlukları (sol, üst, sağ, alt) görünüm biriminde.
 static func safe_margins(node: Control) -> Vector4:
 	if not OS.has_feature("mobile"):
@@ -45,13 +143,13 @@ static func safe_margins(node: Control) -> Vector4:
 		maxf(0.0, (win.y - safe.end.y) * sy))
 
 
-static func button(text: String, on_pressed: Callable, min_height: int = 120) -> Button:
+static func button(text: String, on_pressed: Callable, min_height: int = 120, kind: String = "primary") -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(0, min_height)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.add_theme_font_size_override("font_size", int(44 * text_scale()))
-	style_button(b)
+	style_button(b, kind)
 	b.pressed.connect(_tap_sound)
 	b.pressed.connect(on_pressed)
 	return b
@@ -76,8 +174,45 @@ static func _box(bg: Color, bottom: int) -> StyleBoxFlat:
 	return sb
 
 
-## Görsel paketle uyumlu buton: kiremit renkli, koyu kahve kenarlı, basılınca "iner".
-static func style_button(b: Button) -> void:
+static func _tex_box(rel: String) -> StyleBoxTexture:
+	var t := Art.tex(rel)
+	if t == null:
+		return null
+	var sb := StyleBoxTexture.new()
+	sb.texture = t
+	sb.texture_margin_left = 46
+	sb.texture_margin_right = 46
+	sb.texture_margin_top = 34
+	sb.texture_margin_bottom = 40
+	sb.content_margin_left = 22
+	sb.content_margin_right = 22
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 18
+	return sb
+
+
+## Görsel paketle uyumlu buton: parlak üst yüz, koyu alt kenar, basılınca "iner".
+## kind: primary (kiremit), secondary (turkuaz), gold (altın, koyu yazı).
+static func style_button(b: Button, kind: String = "primary") -> void:
+	var normal := _tex_box("ui/btn_%s.png" % kind)
+	if normal != null:
+		var pressed := _tex_box("ui/btn_%s_pressed.png" % kind)
+		pressed.content_margin_top = 18
+		pressed.content_margin_bottom = 8
+		b.add_theme_stylebox_override("normal", normal)
+		b.add_theme_stylebox_override("hover", normal)
+		b.add_theme_stylebox_override("pressed", pressed)
+		b.add_theme_stylebox_override("hover_pressed", pressed)
+		b.add_theme_stylebox_override("disabled", _tex_box("ui/btn_disabled.png"))
+		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		var dark := kind == "gold"
+		b.add_theme_color_override("font_color", INK if dark else Color("#fff6e6"))
+		b.add_theme_color_override("font_hover_color", INK if dark else Color.WHITE)
+		b.add_theme_color_override("font_pressed_color", INK if dark else Color("#ffe9c9"))
+		b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.5))
+		b.add_theme_color_override("font_outline_color", Color(1, 0.95, 0.8, 0.5) if dark else Color(0.25, 0.12, 0.06, 0.85))
+		b.add_theme_constant_override("outline_size", 4 if dark else 8)
+		return
 	b.add_theme_stylebox_override("normal", _box(BTN, 10))
 	b.add_theme_stylebox_override("hover", _box(BTN.lightened(0.08), 10))
 	b.add_theme_stylebox_override("pressed", _box(BTN.darkened(0.15), 4))
@@ -138,27 +273,21 @@ static func ask(parent: Node, title: String, body: String, yes_text: String, no_
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(dim)
 	var panel := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = PANEL
-	sb.border_color = ACCENT.darkened(0.3)
-	sb.set_border_width_all(4)
-	sb.set_corner_radius_all(32)
-	sb.set_content_margin_all(40)
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.add_theme_stylebox_override("panel", card_style("paper", 44))
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	panel.custom_minimum_size = Vector2(860, 0)
 	root.add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 28)
 	panel.add_child(box)
-	box.add_child(label(title, 60, ACCENT))
-	box.add_child(label(body, 38, TEXT))
+	box.add_child(label(title, 60, Color("#b04a28")))
+	box.add_child(label(body, 38, INK))
 	var state := {"done": false, "yes": false}
 	box.add_child(button(yes_text, func() -> void:
 		state["done"] = true
 		state["yes"] = true, 130))
 	box.add_child(button(no_text, func() -> void:
-		state["done"] = true, 110))
+		state["done"] = true, 110, "secondary"))
 	# Panel, içerik boyutu belli olunca ortalanır.
 	await parent.get_tree().process_frame
 	panel.position = (root.size - panel.size) / 2.0

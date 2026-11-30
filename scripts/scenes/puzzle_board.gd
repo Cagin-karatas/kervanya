@@ -8,6 +8,7 @@ var level: LevelData
 var model: BoardModel
 var canvas: PuzzleCanvas
 var moves_label: Label
+var _star_meter: StarRow
 var info_label: Label
 var _last_bonus := 0
 var _continues := 0   # bu denemede reklamla alınan ek hamle sayısı
@@ -36,22 +37,44 @@ func _ready() -> void:
 	var box := UiKit.build_screen(self, 20, "puzzle")
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 16)
-	var back := UiKit.button(tr("BACK"), _on_back, 100)
+	var back := UiKit.button(tr("BACK"), _on_back, 100, "secondary")
 	back.size_flags_horizontal = Control.SIZE_FILL
 	back.custom_minimum_size.x = 200
 	top.add_child(back)
 	var title_text := "Editör testi" if _is_test else (tr("DAILY_TITLE") if _is_daily else tr("LEVEL_N") % (level_index + 1))
-	var title := UiKit.label(title_text, 48)
+	var title := UiKit.label(title_text, 52, Color("#fff1cf"))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	title.add_theme_color_override("font_outline_color", Color(0.23, 0.12, 0.06))
+	title.add_theme_constant_override("outline_size", 14)
 	top.add_child(title)
-	moves_label = UiKit.label("", 48, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_RIGHT)
-	moves_label.custom_minimum_size.x = 260
-	top.add_child(moves_label)
+	# Hamle göstergesi: kum saati simgeli koyu hap
+	var pill := UiKit.pill("ui/moves.png", "", 46)
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	moves_label = pill.find_child("Text", true, false)
+	moves_label.custom_minimum_size.x = 70
+	# Gidişat yıldızları: şimdiki net hamleyle en fazla kaç yıldız alınabilir
+	_star_meter = StarRow.new(3, 30.0)
+	_star_meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_star_meter.visible = level.star_thresholds.size() >= 2
+	pill.get_child(0).add_child(_star_meter)
+	top.add_child(pill)
 	box.add_child(top)
 
-	info_label = UiKit.label("", 36, UiKit.MUTED)
-	info_label.custom_minimum_size.y = 110
-	box.add_child(info_label)
+	# Açıklama şeridi: açık kum zeminde okunsun diye yarı saydam koyu bant
+	var info_panel := PanelContainer.new()
+	var isb := StyleBoxFlat.new()
+	isb.bg_color = Color(0.12, 0.07, 0.04, 0.62)
+	isb.set_corner_radius_all(30)
+	isb.set_content_margin_all(14)
+	isb.content_margin_left = 26
+	isb.content_margin_right = 26
+	info_panel.add_theme_stylebox_override("panel", isb)
+	info_label = UiKit.label("", 36, Color("#f6e7c8"))
+	info_label.custom_minimum_size.y = 96
+	info_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	info_panel.add_child(info_label)
+	box.add_child(info_panel)
 
 	canvas = PuzzleCanvas.new()
 	canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -79,11 +102,11 @@ func _ready() -> void:
 
 	var bottom := HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 24)
-	undo_button = UiKit.button(tr("UNDO"), _on_undo)
+	undo_button = UiKit.button(tr("UNDO"), _on_undo, 120, "secondary")
 	bottom.add_child(undo_button)
-	bottom.add_child(UiKit.button(tr("RESTART"), _on_restart))
+	bottom.add_child(UiKit.button(tr("RESTART"), _on_restart, 120, "secondary"))
 	if not _is_test:
-		hint_button = UiKit.button("", _on_hint)
+		hint_button = UiKit.button("", _on_hint, 120, "gold")
 		bottom.add_child(hint_button)
 		_update_hint_button()
 	box.add_child(bottom)
@@ -142,7 +165,18 @@ func _set_info_default() -> void:
 
 func _refresh() -> void:
 	_last_bonus = mini(_last_bonus, model.oasis_bonus())
-	moves_label.text = tr("MOVES_LEFT") % model.moves_left()
+	moves_label.text = str(model.moves_left())
+	if _star_meter != null:
+		var can := level.stars_for(model.net_moves())
+		if can < _star_meter.stars and is_inside_tree() and not UiKit.reduce_motion():
+			# Bir yıldız kaybedildi: gösterge kısaca sallanır
+			var tw := create_tween()
+			var x0 := _star_meter.position.x
+			for k in range(3):
+				tw.tween_property(_star_meter, "position:x", x0 + 6.0, 0.04)
+				tw.tween_property(_star_meter, "position:x", x0 - 6.0, 0.04)
+			tw.tween_property(_star_meter, "position:x", x0, 0.04)
+		_star_meter.stars = can
 	undo_button.disabled = not model.can_undo()
 	canvas.queue_redraw()
 

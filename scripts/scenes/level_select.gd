@@ -49,7 +49,7 @@ func _ready() -> void:
 	town.size_flags_horizontal = Control.SIZE_FILL
 	town.custom_minimum_size.x = 300
 	bar.add_child(town)
-	var settings := UiKit.button(tr("SETTINGS"), SceneRouter.goto_settings, 110)
+	var settings := UiKit.button(tr("SETTINGS"), SceneRouter.goto_settings, 110, "secondary")
 	settings.size_flags_horizontal = Control.SIZE_FILL
 	settings.custom_minimum_size.x = 260
 	bar.add_child(settings)
@@ -69,7 +69,7 @@ func _ready() -> void:
 		var qtext := tr("QUESTS_TITLE") + "  %d/%d" % [done, st["quests"].size()]
 		if DailyQuests.claimable(st) > 0:
 			qtext += "  !"
-		var qb := UiKit.button(qtext, SceneRouter.goto_quests, 96)
+		var qb := UiKit.button(qtext, SceneRouter.goto_quests, 96, "secondary")
 		qb.add_theme_font_size_override("font_size", 34)
 		grid.add_child(qb)
 	grid.add_child(_daily_button())
@@ -77,14 +77,14 @@ func _ready() -> void:
 	var atext := tr("ACHIEVEMENTS_TITLE")
 	if Achievements.claimable(GameState.achievements_state()) > 0:
 		atext += "  !"
-	var ab := UiKit.button(atext, SceneRouter.goto_achievements, 96)
+	var ab := UiKit.button(atext, SceneRouter.goto_achievements, 96, "secondary")
 	ab.add_theme_font_size_override("font_size", 34)
 	grid.add_child(ab)
 	var found := 0
 	for k in GameState.inventory():
 		if int(GameState.inventory()[k]) > 0:
 			found += 1
-	var cb := UiKit.button(tr("COLLECTION_TITLE") + "  %d/12" % found, SceneRouter.goto_collection, 96)
+	var cb := UiKit.button(tr("COLLECTION_TITLE") + "  %d/12" % found, SceneRouter.goto_collection, 96, "secondary")
 	cb.add_theme_font_size_override("font_size", 34)
 	grid.add_child(cb)
 	AudioManager.play_music("town")
@@ -115,7 +115,7 @@ func _daily_button() -> Button:
 			text += "  ✓"
 		if int(st.get("streak", 0)) > 0:
 			text += "  ·  " + tr("DAILY_STREAK_SHORT") % int(st["streak"])
-		b = UiKit.button(text, GameState.start_daily, 96)
+		b = UiKit.button(text, GameState.start_daily, 96, "gold")
 	b.add_theme_font_size_override("font_size", 34)
 	return b
 

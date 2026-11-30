@@ -13,15 +13,7 @@ func _ready() -> void:
 	AnalyticsService.track("town_opened", {"town_level": TownModel.town_level(GameState.data)})
 	AudioManager.play_music("town")
 	var box := UiKit.build_screen(self, 18, "town")
-	var top := HBoxContainer.new()
-	var title := UiKit.label(tr("TOWN"), 64, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_LEFT)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(title)
-	var back := UiKit.button(tr("MENU"), SceneRouter.goto_menu, 90)
-	back.size_flags_horizontal = Control.SIZE_FILL
-	back.custom_minimum_size.x = 200
-	top.add_child(back)
-	box.add_child(top)
+	box.add_child(UiKit.header(tr("TOWN"), tr("MENU"), SceneRouter.goto_menu))
 
 	_town_label = UiKit.label("", 34, UiKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 	box.add_child(_town_label)
@@ -43,14 +35,7 @@ func _ready() -> void:
 
 func _make_card(id: String) -> Control:
 	var panel := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiKit.PANEL
-	sb.set_corner_radius_all(14)
-	sb.content_margin_left = 20
-	sb.content_margin_right = 20
-	sb.content_margin_top = 16
-	sb.content_margin_bottom = 16
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.add_theme_stylebox_override("panel", UiKit.card_style("dark", 22))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
 	panel.add_child(row)

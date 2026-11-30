@@ -4,15 +4,7 @@ extends Control
 
 func _ready() -> void:
 	var box := UiKit.build_screen(self, 18)
-	var top := HBoxContainer.new()
-	var title := UiKit.label(tr("COLLECTION_TITLE"), 60, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_LEFT)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(title)
-	var back := UiKit.button(tr("MENU"), SceneRouter.goto_menu, 100)
-	back.size_flags_horizontal = Control.SIZE_FILL
-	back.custom_minimum_size.x = 220
-	top.add_child(back)
-	box.add_child(top)
+	box.add_child(UiKit.header(tr("COLLECTION_TITLE"), tr("MENU"), SceneRouter.goto_menu))
 	box.add_child(UiKit.label(tr("COLLECTION_HELP") % Collection.SET_BONUS, 30, UiKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

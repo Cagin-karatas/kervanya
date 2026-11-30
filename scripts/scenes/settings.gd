@@ -9,15 +9,7 @@ var _lang_buttons: Dictionary = {}
 
 func _ready() -> void:
 	var box := UiKit.build_screen(self, 24)
-	var top := HBoxContainer.new()
-	var title := UiKit.label(tr("SETTINGS"), 64, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_LEFT)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(title)
-	var back := UiKit.button(tr("MENU"), SceneRouter.goto_menu, 90)
-	back.size_flags_horizontal = Control.SIZE_FILL
-	back.custom_minimum_size.x = 200
-	top.add_child(back)
-	box.add_child(top)
+	box.add_child(UiKit.header(tr("SETTINGS"), tr("MENU"), SceneRouter.goto_menu))
 
 	for key in ["music", "sfx", "vibration", "colorblind", "large_text", "reduce_motion"]:
 		var row := HBoxContainer.new()

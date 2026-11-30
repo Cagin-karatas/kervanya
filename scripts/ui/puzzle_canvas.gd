@@ -621,7 +621,16 @@ func _draw_tray() -> void:
 		var icon_size := minf(r.size.y * 0.7, r.size.x * 0.5)
 		var icon := Rect2(r.position + Vector2(r.size.x * 0.08, (r.size.y - icon_size) / 2.0), Vector2(icon_size, icon_size))
 		var mod := Color.WHITE if shown > 0 else Color(0.45, 0.42, 0.4)
-		if ground != null:
+		var sand := Art.tex("tiles/terrain.png")
+		if sand != null:
+			# Tahtadaki kumla aynı doku; kenarı yumuşak, yuvarlak köşeli kare
+			var isb := StyleBoxTexture.new()
+			isb.texture = sand
+			isb.region_rect = Rect2(Vector2.ZERO, sand.get_size() * 0.25)
+			isb.modulate_color = mod
+			draw_style_box(isb, icon)
+			draw_rect(icon, Color(0.23, 0.14, 0.09, 0.9), false, 3.0)
+		elif ground != null:
 			draw_texture_rect(ground, icon, false, mod)
 		else:
 			draw_rect(icon, COL_CELL if shown > 0 else COL_CELL.darkened(0.5))

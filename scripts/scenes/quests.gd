@@ -7,15 +7,7 @@ var _wallet: Label
 
 func _ready() -> void:
 	var box := UiKit.build_screen(self, 24)
-	var top := HBoxContainer.new()
-	var title := UiKit.label(tr("QUESTS_TITLE"), 60, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_LEFT)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(title)
-	var back := UiKit.button(tr("MENU"), SceneRouter.goto_menu, 100)
-	back.size_flags_horizontal = Control.SIZE_FILL
-	back.custom_minimum_size.x = 220
-	top.add_child(back)
-	box.add_child(top)
+	box.add_child(UiKit.header(tr("QUESTS_TITLE"), tr("MENU"), SceneRouter.goto_menu))
 	box.add_child(UiKit.label(tr("QUESTS_HELP"), 32, UiKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
 	_wallet = UiKit.label("", 40, UiKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	box.add_child(_wallet)
@@ -28,11 +20,7 @@ func _ready() -> void:
 
 func _row(i: int) -> Control:
 	var panel := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiKit.PANEL
-	sb.set_corner_radius_all(24)
-	sb.set_content_margin_all(22)
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.add_theme_stylebox_override("panel", UiKit.card_style("dark", 22))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
 	panel.add_child(v)
@@ -46,7 +34,7 @@ func _row(i: int) -> Control:
 	var count := UiKit.label("", 34, UiKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
 	count.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(count)
-	var btn := UiKit.button("", _on_claim.bind(i), 100)
+	var btn := UiKit.button("", _on_claim.bind(i), 100, "gold")
 	btn.size_flags_horizontal = Control.SIZE_FILL
 	btn.custom_minimum_size.x = 340
 	h.add_child(btn)

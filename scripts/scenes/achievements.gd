@@ -7,15 +7,7 @@ var _rows: Array = []
 func _ready() -> void:
 	GameState.check_achievements()
 	var box := UiKit.build_screen(self, 18)
-	var top := HBoxContainer.new()
-	var title := UiKit.label(tr("ACHIEVEMENTS_TITLE"), 60, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_LEFT)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(title)
-	var back := UiKit.button(tr("MENU"), SceneRouter.goto_menu, 100)
-	back.size_flags_horizontal = Control.SIZE_FILL
-	back.custom_minimum_size.x = 220
-	top.add_child(back)
-	box.add_child(top)
+	box.add_child(UiKit.header(tr("ACHIEVEMENTS_TITLE"), tr("MENU"), SceneRouter.goto_menu))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -31,11 +23,7 @@ func _ready() -> void:
 
 func _row(a: Dictionary) -> Control:
 	var panel := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiKit.PANEL
-	sb.set_corner_radius_all(22)
-	sb.set_content_margin_all(18)
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.add_theme_stylebox_override("panel", UiKit.card_style("dark", 22))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 18)
 	panel.add_child(h)
@@ -53,7 +41,7 @@ func _row(a: Dictionary) -> Control:
 	bar.show_percentage = false
 	bar.max_value = int(a["target"])
 	v.add_child(bar)
-	var btn := UiKit.button("", _on_claim.bind(a["id"]), 90)
+	var btn := UiKit.button("", _on_claim.bind(a["id"]), 90, "gold")
 	btn.size_flags_horizontal = Control.SIZE_FILL
 	btn.custom_minimum_size.x = 240
 	btn.add_theme_font_size_override("font_size", 32)
