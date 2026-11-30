@@ -21,14 +21,22 @@ func _ready() -> void:
 func _row(i: int) -> Control:
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", UiKit.card_style("dark", 22))
+	var outer := HBoxContainer.new()
+	outer.add_theme_constant_override("separation", 18)
+	panel.add_child(outer)
+	var ic := UiKit.icon("ui/ic_quests.png", 96)
+	if ic != null:
+		outer.add_child(ic)
 	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", 12)
-	panel.add_child(v)
+	outer.add_child(v)
 	var text := UiKit.label("", 40, UiKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	v.add_child(text)
 	var bar := ProgressBar.new()
-	bar.custom_minimum_size.y = 34
+	bar.custom_minimum_size.y = 30
 	bar.show_percentage = false
+	UiKit.style_bar(bar)
 	v.add_child(bar)
 	var h := HBoxContainer.new()
 	var count := UiKit.label("", 34, UiKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT)

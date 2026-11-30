@@ -15,6 +15,7 @@ const PRIVACY := "res://scenes/privacy.tscn"
 
 func goto_menu() -> void:
 	GameState.daily_level = null
+	GameState.race = {}
 	_change(LEVEL_SELECT)
 
 
@@ -51,6 +52,14 @@ func goto_achievements() -> void:
 
 func goto_collection() -> void:
 	_change("res://scenes/collection.tscn")
+
+
+func goto_leaderboard() -> void:
+	_change("res://scenes/leaderboard.tscn")
+
+
+func goto_race() -> void:
+	_change("res://scenes/race.tscn")
 
 
 func goto_quests() -> void:

@@ -33,7 +33,8 @@ func set_setting(key: String, value) -> void:
 	if key == "language":
 		apply_language()
 	AudioManager.apply_settings()
-	AnalyticsService.track("settings_changed", {"setting": key, "value": (str(value) if str(value) != "" else "system") if value is String else value})
+	if key != "player_name":   # serbest metin analitiğe gitmez
+		AnalyticsService.track("settings_changed", {"setting": key, "value": (str(value) if str(value) != "" else "system") if value is String else value})
 
 
 func load_levels() -> void:
@@ -210,6 +211,8 @@ func daily_state() -> Dictionary:
 
 ## Bulmaca ekranı bu bölümü açar (null değilse günün bulmacası kipindedir).
 var daily_level: LevelData = null
+## Arkadaşla yarış kipi: {code, level_index, entries} (boşsa normal oyun).
+var race: Dictionary = {}
 
 
 func start_daily() -> void:

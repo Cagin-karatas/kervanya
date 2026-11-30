@@ -32,6 +32,7 @@ func _initialize() -> void:
 		"test_generated_levels_properties",
 		"test_town_model",
 		"test_fixed_tiles",
+		"test_online_logic",
 		"test_junction",
 		"test_bridge",
 		"test_dune_oasis",
@@ -676,6 +677,64 @@ func test_fixed_tiles() -> void:
 		check(dd.get("fixed_tiles", []).size() >= 2, "%d: sabit parça var" % i)
 		check(LevelBaker.fixed_on_route(dd) >= 2, "%d: en az iki sabit parça rotada" % i)
 	check(Regions.of_index(70)["key"] == "REGION_OLDROAD", "71. bölüm Eski Yol bölgesinde")
+
+
+func test_online_logic() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var seen := {}
+	for i in range(200):
+		var c := OnlineLogic.race_code(rng)
+		check(c.length() == 6 and OnlineLogic.normalize_code(c) == c, "yarış kodu 6 geçerli karakter: %s" % c)
+		seen[c] = true
+	check(seen.size() > 195, "yarış kodları çakışmıyor")
+	check(OnlineLogic.normalize_code(" abc-234 ") == "ABC234", "kod büyük harfe, boşluksuz")
+	check(OnlineLogic.normalize_code("ABC10O") == "", "karışan 0/O/1 kabul edilmez")
+	check(OnlineLogic.normalize_code("ABC23") == "", "eksik kod geçersiz")
+	check(OnlineLogic.clean_name("  Çağın <script>  ") == "Çağın script", "ad temizlenir: %s" % OnlineLogic.clean_name("  Çağın <script>  "))
+	check(OnlineLogic.clean_name("   ") == OnlineLogic.DEFAULT_NAME, "boş ad varsayılana döner")
+	check(OnlineLogic.clean_name("x".repeat(40)).length() == OnlineLogic.NAME_MAX, "ad en çok 20 karakter")
+	check(OnlineLogic.default_name(rng).begins_with(OnlineLogic.DEFAULT_NAME), "varsayılan ad")
+	# Bulut kaydı seçimi
+	var local := {"last_completed_level": 10, "level_stars": {"1": 3, "2": 2}, "settings": {"music": false}, "ads": {"x": 1}}
+	var ahead := {"last_completed_level": 12, "level_stars": {}, "settings": {"music": true}}
+	var behind := {"last_completed_level": 8, "level_stars": {}}
+	var same_more_stars := {"last_completed_level": 10, "level_stars": {"1": 3, "2": 3}}
+	check(OnlineLogic.pick_save(local, {}) == "local", "bulut boşsa yerel")
+	check(OnlineLogic.pick_save(local, ahead) == "remote", "bulut ilerideyse bulut")
+	check(OnlineLogic.pick_save(local, behind) == "local", "bulut gerideyse yerel")
+	check(OnlineLogic.pick_save(local, same_more_stars) == "remote", "aynı bölümde daha çok yıldız bulutta")
+	check(OnlineLogic.pick_save(local, local.duplicate(true)) == "local", "eşitlikte yerel")
+	var payload := OnlineLogic.cloud_payload(local)
+	check(not payload.has("settings") and not payload.has("ads") and payload.has("level_stars"), "cihaz ayarları buluta gitmez")
+	check(local.has("settings"), "yerel kayıt değişmez")
+	var merged := OnlineLogic.apply_remote(local, ahead)
+	check(int(merged["last_completed_level"]) == 12 and merged["settings"]["music"] == false, "buluttan yüklerken cihaz ayarı korunur")
+	# Oturum ve başlıklar
+	check(not OnlineLogic.session_valid({}, 1000), "boş oturum geçersiz")
+	check(OnlineLogic.session_valid({"access_token": "t", "expires_at": 2000}, 1000), "süresi dolmamış oturum")
+	check(not OnlineLogic.session_valid({"access_token": "t", "expires_at": 1030}, 1000), "60 sn içinde dolacak oturum yenilenir")
+	var h := OnlineLogic.headers("k", "tok")
+	check(h.has("apikey: k") and h.has("Authorization: Bearer tok"), "başlıklar")
+	check(OnlineLogic.headers("k").has("Authorization: Bearer k"), "oturumsuz istekte anahtar")
+	# Yarış sırası
+	var entries := [{"user_id": "a", "moves": 12, "stars": 2, "created_at": "1"},
+		{"user_id": "b", "moves": 10, "stars": 3, "created_at": "2"},
+		{"user_id": "c", "moves": 10, "stars": 3, "created_at": "3"},
+		{"user_id": "d", "moves": 10, "stars": 2, "created_at": "0"}]
+	check(OnlineLogic.race_rank(entries, "b") == 1 and OnlineLogic.race_rank(entries, "c") == 2, "az hamle, sonra erken gelen önde")
+	check(OnlineLogic.race_rank(entries, "d") == 3 and OnlineLogic.race_rank(entries, "a") == 4, "eşit hamlede çok yıldız önde")
+	check(OnlineLogic.race_rank(entries, "z") == 0, "yarışta olmayan 0")
+	# Ayar dosyası: gizli anahtar asla yok
+	var cfg_text := FileAccess.get_file_as_string("res://data/online.json")
+	check(cfg_text.contains("sb_publishable_") and not cfg_text.contains("sb_secret_") and not cfg_text.contains("service_role"),
+			"online.json yalnız herkese açık anahtar içerir")
+	# Testte ağa çıkılmaz
+	var svc = load("res://scripts/autoload/online_service.gd").new()
+	svc._ready()
+	check(svc.offline, "test/araç betiğinde OnlineService çevrim dışı")
+	check(svc.url.begins_with("https://") and svc.key.begins_with("sb_publishable_"), "ayar dosyası okunuyor")
+	svc.free()
 
 
 func test_junction() -> void:

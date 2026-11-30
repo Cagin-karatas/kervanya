@@ -527,6 +527,53 @@ def ui_parts():
     render(hg, "ui/moves.png", 128)
 
 
+# ---------------------------------------------------------------- menü ikonları (256x256, saydam)
+def icons():
+    I = {}
+    I["ic_town"] = (shadow(128, 216, 90, 14)
+        + f'<rect x="40" y="110" width="80" height="96" fill="{ADOBE}" {S()}/><path d="M30 114 L80 70 L130 114z" fill="#c8653a" {S()}/>'
+        + f'<rect x="120" y="90" width="96" height="116" fill="{STONE}" {S()}/><path d="M120 90 a48 40 0 0 1 96 0z" fill="#2fa39a" {S()}/>'
+        + door(80, 206, 26, 40) + door(168, 206, 30, 50, "#4a2e18") + window(150, 130) + window(188, 130))
+    I["ic_quests"] = (shadow(128, 220, 80, 12)
+        + f'<path d="M64 52 h120 c 14 0, 14 30, 0 30 h-8 v120 c 0 14, -10 20, -22 20 h-100 c 14 0, 14 -30, 0 -30 h-4 v-110z" fill="#f3e2bf" {S()}/>'
+        + f'<path d="M64 52 c -14 0, -14 30, 0 30 h20" fill="#e2c38c" {S()}/>'
+        + "".join(f'<path d="M96 {y} h64" stroke="#a8693a" stroke-width="8"/>' for y in (104, 130, 156))
+        + f'<path d="M150 170 l14 16 l30 -40" stroke="#2f9a5a" stroke-width="14" fill="none"/>')
+    rays = "".join(f'<path d="M{128 + math.cos(a) * 70:.0f} {118 + math.sin(a) * 70:.0f} L{128 + math.cos(a) * 98:.0f} {118 + math.sin(a) * 98:.0f}" stroke="#e0a93b" stroke-width="12"/>'
+                   for a in [k * math.pi / 4 for k in range(8)])
+    I["ic_daily"] = (rays + f'<circle cx="128" cy="118" r="58" fill="#ffd36e" {S()}/>'
+        + f'<rect x="88" y="100" width="80" height="70" rx="10" fill="#fff6e6" {S(5)}/><rect x="88" y="100" width="80" height="20" fill="#c8453a" {S(5)}/>'
+        + '<text x="128" y="160" font-family="DejaVu Sans" font-weight="bold" font-size="36" text-anchor="middle" fill="#3a2318">1</text>')
+    I["ic_trophy"] = (shadow(128, 222, 70, 12)
+        + f'<path d="M78 60 h100 v40 c 0 40, -22 64, -50 64 c -28 0, -50 -24, -50 -64z" fill="#ffd36e" {S()}/>'
+        + f'<path d="M78 74 h-26 c -4 36, 14 52, 34 56 M178 74 h26 c 4 36, -14 52, -34 56" stroke="{OL}" stroke-width="14" fill="none"/>'
+        + '<path d="M78 74 h-26 c -4 36, 14 52, 34 56 M178 74 h26 c 4 36, -14 52, -34 56" stroke="#e0a93b" stroke-width="7" fill="none"/>'
+        + f'<rect x="116" y="162" width="24" height="26" fill="#e0a93b" {S(5)}/><rect x="86" y="186" width="84" height="26" rx="6" fill="#a8693a" {S()}/>'
+        + '<path d="M98 76 c 0 30, 8 50, 22 60" stroke="#fff" stroke-width="8" fill="none" opacity=".7"/>')
+    I["ic_chest"] = (shadow(128, 218, 96, 14)
+        + f'<path d="M40 110 c 0 -50, 176 -50, 176 0z" fill="#a8693a" {S()}/>'
+        + f'<rect x="40" y="110" width="176" height="96" rx="8" fill="#8a5a2b" {S()}/>'
+        + f'<path d="M40 110 h176 M88 66 v140 M168 66 v140" stroke="#e0a93b" stroke-width="10"/>'
+        + f'<rect x="114" y="120" width="28" height="34" rx="5" fill="#ffd36e" {S(5)}/><circle cx="128" cy="134" r="5" fill="{OL}"/>'
+        + '<path d="M60 92 c 20 -26, 60 -34, 100 -30" stroke="#d29a62" stroke-width="7" fill="none"/>')
+    teeth = "".join(f'<rect x="116" y="34" width="24" height="40" rx="5" fill="#9aa4b1" {S(5)} transform="rotate({k * 45} 128 128)"/>' for k in range(8))
+    I["ic_gear"] = (teeth + f'<circle cx="128" cy="128" r="70" fill="#b9c2cc" {S()}/><circle cx="128" cy="128" r="28" fill="#5c6670" {S()}/>'
+        + '<path d="M84 110 c 6 -20, 22 -32, 40 -36" stroke="#fff" stroke-width="8" fill="none" opacity=".7"/>')
+    I["ic_play"] = f'<path d="M84 52 L200 128 L84 204z" fill="#fff6e6" {S(10)}/>'
+    I["ic_lock"] = (f'<path d="M84 116 v-26 c 0 -60, 88 -60, 88 0 v26" stroke="{OL}" stroke-width="26" fill="none"/>'
+        + '<path d="M84 116 v-26 c 0 -60, 88 -60, 88 0 v26" stroke="#b9c2cc" stroke-width="14" fill="none"/>'
+        + f'<rect x="62" y="112" width="132" height="100" rx="16" fill="#e0a93b" {S()}/><circle cx="128" cy="152" r="12" fill="{OL}"/><rect x="122" y="156" width="12" height="28" fill="{OL}"/>')
+    # Yarış: iki dalgalanan bayrak (kırmızı ve turkuaz), çapraz direk
+    def flag(x, ang, col):
+        return (f'<g transform="rotate({ang} {x} 220)"><path d="M{x} 220 V40" stroke="{OL}" stroke-width="14"/>'
+                f'<path d="M{x} 220 V40" stroke="#a8693a" stroke-width="7"/>'
+                f'<path d="M{x} 44 c 30 -14, 50 14, 86 0 v58 c -36 14, -56 -14, -86 0z" fill="{col}" {S(6)}/>'
+                f'<path d="M{x+14} 60 c 20 -6, 34 6, 56 0" stroke="#fff" stroke-width="5" fill="none" opacity=".6"/></g>')
+    I["ic_race"] = shadow(128, 226, 70, 10) + flag(96, -14, "#c8453a") + f'<g transform="scale(-1 1) translate(-256 0)">{flag(96, -14, "#2fa39a")}</g>'
+    for k, v in I.items():
+        render(v, f"ui/{k}.png", 128)
+
+
 # ---------------------------------------------------------------- zemin dokuları (kesintisiz)
 def _tile_noise(n, rng, octaves):
     """Kenarları birleşen gürültü: tam sayı frekanslı sinüslerin toplamı."""
@@ -590,7 +637,7 @@ def textures():
 
 
 if __name__ == "__main__":
-    groups = {"items": items, "camels": camels, "textures": textures, "props": props, "backgrounds": backgrounds, "ui": ui_parts}
+    groups = {"items": items, "camels": camels, "textures": textures, "props": props, "backgrounds": backgrounds, "ui": ui_parts, "icons": icons}
     try:
         groups.update({"buildings": buildings})
     except NameError:

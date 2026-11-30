@@ -155,12 +155,23 @@ func _on_model_acted(kind: String) -> void:
 
 
 func _set_info_default() -> void:
-	if canvas.show_hint:
+	if _in_race():
+		var best := 0
+		for e in GameState.race.get("entries", []):
+			best = int(e["moves"]) if best == 0 else mini(best, int(e["moves"]))
+		info_label.text = tr("RACE_INFO") % [str(GameState.race["code"]), best] if best > 0 \
+				else tr("RACE_INFO_FIRST") % str(GameState.race["code"])
+	elif canvas.show_hint:
 		info_label.text = tr("HINT_SHOWN")
 	elif not level.tutorial_key.is_empty():
 		info_label.text = tr(level.tutorial_key)
 	else:
 		info_label.text = ""
+
+
+func _in_race() -> bool:
+	return not _is_daily and not _is_test and not GameState.race.is_empty() \
+			and int(GameState.race.get("level_index", -1)) == level_index
 
 
 func _refresh() -> void:

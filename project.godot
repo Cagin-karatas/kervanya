@@ -33,6 +33,7 @@ AnalyticsService="*res://scripts/autoload/analytics_service.gd"
 RemoteConfig="*res://scripts/autoload/remote_config.gd"
 AdsService="*res://scripts/autoload/ads_service.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
+OnlineService="*res://scripts/autoload/online_service.gd"
 
 [display]
 

@@ -12,13 +12,13 @@ RETRY,Try again,Tekrar dene
 MENU,Menu,Menü
 ALL_DONE,All levels complete!,Tüm bölümler tamam!
 MOVES_USED,%d moves used,%d hamle kullanıldı
-TUT_DRAG,"Drag a road piece onto an empty square. Connect the village to the goal.","Yol parçasını sürükleyip boş kareye bırak. Köyü hedefe bağla."
+TUT_DRAG,Drag a road piece onto an empty square. Connect the village to the goal.,Yol parçasını sürükleyip boş kareye bırak. Köyü hedefe bağla.
 TUT_ROTATE,Tap a placed piece to rotate it.,Döndürmek için yerleştirdiğin parçaya dokun.
-TUT_BLOCKED,"Grey squares are closed. Moves are limited!","Koyu kareler kapalı. Hamlelerin sınırlı!"
+TUT_BLOCKED,Grey squares are closed. Moves are limited!,Koyu kareler kapalı. Hamlelerin sınırlı!
 TUT_POI,The blue market must be on your route too.,Mavi pazar da rotanın üzerinde olmalı.
 HINT_SHOWN,Hint: follow the faint road.,İpucu: soluk yolu takip et.
 NO_MOVES,No moves left,Hamle kalmadı
-TAP_TRAY,"Press and hold a piece, then drag it onto the board.","Parçayı basılı tut ve tahtaya sürükle."
+TAP_TRAY,"Press and hold a piece, then drag it onto the board.",Parçayı basılı tut ve tahtaya sürükle.
 JOURNEY_TITLE,Journey,Yolculuk
 JOURNEY_HELP,"Hold and drag: the caravan follows your finger. Collect gold, avoid rocks, reach the gate.","Basılı tut ve sürükle: kervan parmağını izler. Altın topla, kayalardan kaç, kapıya ulaş."
 JOURNEY_HITS,Hits: %d/%d,Çarpma: %d/%d
@@ -51,7 +51,7 @@ R_TOWN_LEVEL,Upgrade the Caravanserai first,Önce Kervansaray'ı geliştir
 R_GOLD,Not enough gold,Yetersiz altın
 R_GOODS,Not enough goods,Yetersiz ticaret malı
 GOLD_BONUS,Market bonus: +%d%%,Pazar bonusu: +%%%d
-TUT_JUNCTION,"The junction splits the road in two: connect the market and the goal at once.","Kavşak yolu ikiye ayırır: pazarı ve hedefi aynı anda bağla."
+TUT_JUNCTION,The junction splits the road in two: connect the market and the goal at once.,Kavşak yolu ikiye ayırır: pazarı ve hedefi aynı anda bağla.
 SETTINGS,Settings,Ayarlar
 MUSIC,Music,Müzik
 SFX,Sound effects,Ses efektleri
@@ -62,11 +62,11 @@ LANG_TR,Türkçe,Türkçe
 LANG_EN,English,English
 ON,On,Açık
 OFF,Off,Kapalı
-TUT_BRIDGE,"Roads can't cross water. Drop a bridge onto the river.","Yol suyun üstünden geçmez. Köprüyü nehre bırak."
+TUT_BRIDGE,Roads can't cross water. Drop a bridge onto the river.,Yol suyun üstünden geçmez. Köprüyü nehre bırak.
 RIVER_NEEDS_BRIDGE,Only a bridge fits on the river,Nehre yalnız köprü konur
 BRIDGE_ON_RIVER,Bridges go on the river,Köprü yalnız nehre konur
-TUT_DUNE,"Deep sand is slow: placing a piece there costs 2 moves.","Derin kum yavaştır: buraya parça koymak 2 hamle sürer."
-TUT_OASIS,"Connect the oasis to your route: the caravan drinks and you get +3 moves.","Vahayı rotana bağla: kervan su içer, +3 hamle kazanırsın."
+TUT_DUNE,Deep sand is slow: placing a piece there costs 2 moves.,Derin kum yavaştır: buraya parça koymak 2 hamle sürer.
+TUT_OASIS,Connect the oasis to your route: the caravan drinks and you get +3 moves.,"Vahayı rotana bağla: kervan su içer, +3 hamle kazanırsın."
 DUNE_COST,Deep sand needs 2 moves,Derin kum 2 hamle ister
 OASIS_REACHED,Oasis! +%d moves,Vaha! +%d hamle
 REGION_STONE,Stone Valley,Taş Vadi
@@ -77,12 +77,12 @@ REGION_BAZAAR,Grand Bazaar,Büyük Çarşı
 REGION_STARS,★ %d / %d  ·  Levels %d–%d,★ %d / %d  ·  Bölüm %d–%d
 REGION_LOCKED,Finish level %d to open,Açmak için önce bölüm %d tamamlanmalı
 AD_TEST_TITLE,Test ad,Test reklamı
-AD_TEST_BODY,"In the full game a short video ad plays here. This demo shows no real ads.","Tam sürümde burada kısa bir video reklam oynar. Bu demoda gerçek reklam yok."
+AD_TEST_BODY,In the full game a short video ad plays here. This demo shows no real ads.,Tam sürümde burada kısa bir video reklam oynar. Bu demoda gerçek reklam yok.
 AD_SECONDS,%d…,%d…
 AD_CLAIM,Get reward,Ödülü al
 AD_CLOSE,Close,Kapat
 AD_CONTINUE_TITLE,Out of moves!,Hamlen bitti!
-AD_CONTINUE_BODY,"Watch an ad to get +%d moves and keep going.","Reklam izle, +%d hamle al ve devam et."
+AD_CONTINUE_BODY,Watch an ad to get +%d moves and keep going.,"Reklam izle, +%d hamle al ve devam et."
 AD_WATCH,Watch ad (+%d moves),Reklam izle (+%d hamle)
 AD_GIVE_UP,Give up,Vazgeç
 AD_DOUBLE,Watch ad: journey gold ×2 (+%d),Reklam izle: yolculuk altını ×2 (+%d)
@@ -99,7 +99,7 @@ Q_NO_UNDO,Complete %d levels without undo,%d bölümü geri almadan bitir
 QUEST_CLAIM,Claim %d gold,%d altın al
 QUEST_CLAIMED,Claimed,Alındı
 PRIVACY_TITLE,Privacy,Gizlilik
-PRIVACY_BODY,"Kervanya saves your progress only on this device.\n\nWith your permission the game also keeps anonymous play statistics on this device (which level, how many moves, how long). They contain no name, e-mail, location or contacts and help us balance the levels. In test versions you may share them with the developer yourself; nothing is sent automatically.\n\nThis demo shows no real ads; the ""watch ad"" buttons open a test screen.\n\nYou can change this choice any time in Settings > Privacy.","Kervanya ilerlemeni yalnız bu cihazda saklar.\n\nİzin verirsen oyun ayrıca anonim oyun istatistiklerini bu cihazda tutar (hangi bölüm, kaç hamle, ne kadar sürdü). İçlerinde ad, e-posta, konum ya da rehber yoktur; bölümleri dengelememize yardım eder. Test sürümlerinde bunları geliştiriciyle kendin paylaşabilirsin; hiçbir şey otomatik gönderilmez.\n\nBu demoda gerçek reklam yok; ""reklam izle"" butonları bir test ekranı açar.\n\nBu seçimi istediğin zaman Ayarlar > Gizlilik'ten değiştirebilirsin."
+PRIVACY_BODY,"Kervanya saves your progress on this device and, unless you turn it off in Settings, backs it up to our cloud server under a random anonymous ID (no name, e-mail or account). The daily ranking and friend races show only the nickname you choose.\n\nWith your permission the game also keeps anonymous play statistics on this device (which level, how many moves, how long). They contain no name, e-mail, location or contacts and help us balance the levels. In test versions you may share them with the developer yourself; nothing is sent automatically.\n\nThis demo shows no real ads; the ""watch ad"" buttons open a test screen.\n\nYou can change this choice any time in Settings > Privacy.","Kervanya ilerlemeni bu cihazda saklar; Ayarlar'dan kapatmadıkça rastgele, anonim bir kimlikle bulut sunucumuza da yedekler (ad, e-posta ya da hesap yok). Günün sıralamasında ve arkadaş yarışlarında yalnız seçtiğin takma ad görünür.\n\nİzin verirsen oyun ayrıca anonim oyun istatistiklerini bu cihazda tutar (hangi bölüm, kaç hamle, ne kadar sürdü). İçlerinde ad, e-posta, konum ya da rehber yoktur; bölümleri dengelememize yardım eder. Test sürümlerinde bunları geliştiriciyle kendin paylaşabilirsin; hiçbir şey otomatik gönderilmez.\n\nBu demoda gerçek reklam yok; ""reklam izle"" butonları bir test ekranı açar.\n\nBu seçimi istediğin zaman Ayarlar > Gizlilik'ten değiştirebilirsin."
 PRIVACY_ACCEPT,Allow statistics and play,İstatistiğe izin ver ve oyna
 PRIVACY_ESSENTIAL,Only what's needed,Yalnızca gerekli olanlar
 PRIVACY_CURRENT,Anonymous statistics: %s,Anonim istatistik: %s
@@ -191,5 +191,41 @@ B_HAN_FX,Daily quest gold +%d%%,Günlük görev altını +%%%d
 B_CESME_FX,Journey water +%d%%,Yolculuk suyu +%%%d
 B_ATOLYE_FX,Hints cost %d gold less,İpucu %d altın daha ucuz
 REGION_OLDROAD,Old Road,Eski Yol
-TUT_FIXED,"Studded pieces are the old road: they can't be moved or rotated. Build your route around them.","Çivili parçalar eski yoldur: taşınamaz, döndürülemez. Rotanı onlara göre kur."
+TUT_FIXED,Studded pieces are the old road: they can't be moved or rotated. Build your route around them.,"Çivili parçalar eski yoldur: taşınamaz, döndürülemez. Rotanı onlara göre kur."
 FIXED_TILE,This is the old road: it can't be moved or rotated.,Bu eski yol: taşınamaz ve döndürülemez.
+PLAY_LEVEL,Play · Level %d,Oyna · Bölüm %d
+R_LOCKED_SHORT,Level %d,Bölüm %d
+NEXT_EFFECT,Next: %s,Sonraki: %s
+SEC_SOUND,Sound,Ses
+SEC_ACCESS,Accessibility,Erişilebilirlik
+OK,OK,Tamam
+ONLINE_LOADING,Connecting…,Bağlanıyor…
+ONLINE_OFFLINE,Offline right now. Your progress is safe on this device.,Şu an çevrim dışı. İlerlemen bu cihazda güvende.
+ONLINE_SAVED,Backed up to the cloud.,Buluta yedeklendi.
+ONLINE_LOADED,Cloud save loaded.,Buluttaki kayıt yüklendi.
+CLOUD_FOUND_TITLE,Cloud save found,Bulutta kayıt var
+CLOUD_FOUND_BODY,"The cloud save is further along (level %d, this device: level %d). Load it?","Buluttaki kayıt daha ileride (bölüm %d, bu cihaz: bölüm %d). Yükleyelim mi?"
+CLOUD_LOAD,Load cloud save,Buluttakini yükle
+CLOUD_KEEP,Keep this device,Bu cihazdakini koru
+LEADERBOARD_TITLE,Daily ranking,Günün sıralaması
+LEADERBOARD_TODAY,Today's puzzle (%s),Bugünün bulmacası (%s)
+LEADERBOARD_EMPTY,No one has solved today's puzzle yet. Be the first!,Bugünün bulmacasını henüz kimse çözmedi. İlk sen ol!
+MOVES_N,%d moves,%d hamle
+DAILY_RANK,Today you are #%d of %d players.,Bugün %d. sıradasın · %d oyuncu.
+RACE_TITLE,Race a friend,Arkadaşla yarış
+RACE_HELP,Enter the code your friend sent you. You play the same level; fewer moves wins.,Arkadaşının gönderdiği kodu yaz. Aynı bölümü oynarsınız; az hamle yapan kazanır.
+RACE_JOIN,Join race,Yarışa katıl
+RACE_BAD_CODE,The code has 6 letters and numbers.,Kod 6 harf ve rakamdan oluşur.
+RACE_NOT_FOUND,No race with this code.,Bu kodla bir yarış yok.
+RACE_INFO,Race %s · best so far: %d moves,Yarış %s · şu ana kadar en iyi: %d hamle
+RACE_INFO_FIRST,Race %s · you are first!,Yarış %s · ilk sen oynuyorsun!
+RACE_RESULT,Race: you placed #%d of %d.,Yarış: %d. oldun (%d kişi).
+RACE_CHALLENGE,Challenge a friend,Arkadaşına meydan oku
+RACE_CODE_SHORT,Code: %s,Kod: %s
+RACE_SHARE,Beat me in Kervanya! Level %d in %d moves. Race code: %s,"Kervanya'da beni geç! Bölüm %d, %d hamle. Yarış kodu: %s"
+RACE_CREATED_TITLE,Race created,Yarış hazır
+RACE_CREATED_BODY,Code: %s\nThe message is copied; send it to a friend. They enter it under Race and play level %d.,Kod: %s\nMesaj kopyalandı; arkadaşına gönder. Yarış ekranından kodu girip %d. bölümü oynasın.
+SEC_ONLINE,Online,Çevrim içi
+PLAYER_NAME,Name in rankings,Sıralamadaki adın
+CLOUD_SAVE,Cloud backup,Bulut yedeği
+CLOUD_BACKUP_NOW,Back up now,Şimdi yedekle

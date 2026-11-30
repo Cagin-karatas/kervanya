@@ -91,7 +91,20 @@ func _draw() -> void:
 	for k in range(0, pts.size() - 1, 3):
 		var col := Color("#fff1c9") if pts[k].y <= done_y else Color(1, 1, 1, 0.25)
 		draw_line(pts[k], pts[k + 1], col, 7.0)
+	_draw_current_ring()
 	_draw_caravan()
+
+
+## Sıradaki bölümün etrafında nabız gibi atan altın halka.
+func _draw_current_ring() -> void:
+	var n: Dictionary = _nodes[mini(_next_index, _nodes.size() - 1)]
+	var c := _node_center(n)
+	var t := fmod(Time.get_ticks_msec() / 1000.0, 1.6) / 1.6
+	if UiKit.reduce_motion():
+		t = 0.3
+	var r := NODE * 0.5 + 10.0 + t * 34.0
+	draw_arc(c, r, 0.0, TAU, 64, Color(1.0, 0.82, 0.4, 0.75 * (1.0 - t)), 8.0, true)
+	draw_arc(c, NODE * 0.5 + 8.0, 0.0, TAU, 64, Color(1.0, 0.85, 0.45, 0.9), 5.0, true)
 
 
 ## Bölge bantları: hafif renk tonu ve bölgeye özgü süsler (yolun boş tarafına).

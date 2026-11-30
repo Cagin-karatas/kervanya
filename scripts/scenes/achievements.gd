@@ -27,7 +27,7 @@ func _row(a: Dictionary) -> Control:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 18)
 	panel.add_child(h)
-	var star := UiKit.icon("ui/star_full.png", 80)
+	var star := UiKit.icon("ui/ic_trophy.png", 88)
 	if star != null:
 		h.add_child(star)
 	var v := VBoxContainer.new()
@@ -39,6 +39,7 @@ func _row(a: Dictionary) -> Control:
 	var bar := ProgressBar.new()
 	bar.custom_minimum_size.y = 22
 	bar.show_percentage = false
+	UiKit.style_bar(bar)
 	bar.max_value = int(a["target"])
 	v.add_child(bar)
 	var btn := UiKit.button("", _on_claim.bind(a["id"]), 90, "gold")

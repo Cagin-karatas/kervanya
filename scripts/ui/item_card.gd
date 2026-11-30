@@ -18,12 +18,15 @@ func _init(p_item: String = "", p_count: int = 0, p_color: Color = Color.WHITE) 
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiKit.PANEL if count > 0 else Color("#2c241d")
-	sb.border_color = color if count > 0 else Color("#4a3b2e")
-	sb.set_border_width_all(4)
-	sb.set_corner_radius_all(26)
-	draw_style_box(sb, r)
+	# Bulunan parça: parşömen kart + set renginde çerçeve; bulunmayan: koyu kart
+	draw_style_box(UiKit.card_style("paper" if count > 0 else "dark", 0), r)
+	if count > 0:
+		var ring := StyleBoxFlat.new()
+		ring.draw_center = false
+		ring.border_color = color
+		ring.set_border_width_all(5)
+		ring.set_corner_radius_all(30)
+		draw_style_box(ring, r.grow(-10))
 	var icon_box := Rect2(r.position + Vector2(size.x * 0.15, 24), Vector2(size.x * 0.7, size.y * 0.55))
 	var t := Art.tex("collection/%s.png" % item)
 	if t == null:
@@ -38,8 +41,8 @@ func _draw() -> void:
 	var fs := 34
 	var w := font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	draw_string(font, Vector2((size.x - w) / 2.0, size.y - 60), label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
-			UiKit.TEXT if count > 0 else UiKit.MUTED)
+			UiKit.INK if count > 0 else UiKit.MUTED)
 	if count > 0:
 		var c := "x%d" % count
 		var cw := font.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
-		draw_string(font, Vector2((size.x - cw) / 2.0, size.y - 22), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, UiKit.MUTED)
+		draw_string(font, Vector2((size.x - cw) / 2.0, size.y - 22), c, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, UiKit.INK_MUTED)

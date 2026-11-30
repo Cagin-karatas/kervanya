@@ -55,6 +55,8 @@ func _main() -> void:
 			await run_audio()
 		"bridge":
 			await run_bridge()
+		"online":
+			await run_online()
 		"demo":
 			await run_demo()
 	print("\nSONUÇ [%s] %d geçti, %d başarısız" % [mode, passed, failed])
@@ -615,10 +617,14 @@ func run_town() -> void:
 	check(await wait_scene("Town"), "kasaba açıldı")
 	await shot("k1_kasaba_bos")
 	var town: Node = current_scene
-	check(not town._cards["pazar"]["button"].disabled == false, "pazar kilitli")
-	await tap(town._cards["kervansaray"]["button"].get_global_rect().get_center())
+	# Meydanda binaya dokun → alttaki kart o binayı gösterir
+	await tap(town.scene.button_for("pazar").get_global_rect().get_center())
+	check(town.selected == "pazar" and town.upgrade_button.disabled, "pazar seçildi, kilitli")
+	await tap(town.scene.button_for("kervansaray").get_global_rect().get_center())
+	check(town.selected == "kervansaray", "kervansaray seçildi")
+	await tap(town.upgrade_button.get_global_rect().get_center())
 	check(TownModel.level_of(d, "kervansaray") == 1 and int(d["currencies"]["gold"]) == 5, "dokunarak kervansaray kuruldu, 20 altın düştü")
-	check(town._cards["kervansaray"]["button"].disabled, "altın bitince geliştir kapalı")
+	check(town.upgrade_button.disabled, "altın bitince geliştir kapalı")
 	# Kayıt kalıcı mı
 	var saved: Dictionary = root.get_node("SaveManager").load_data()
 	check(int(saved["building_levels"].get("kervansaray", 0)) == 1, "bina seviyesi kaydedildi")
@@ -629,10 +635,9 @@ func run_town() -> void:
 	await frames(2)
 	await wait_scene("Town")
 	town = current_scene
-	await tap(town._cards["pazar"]["button"].get_global_rect().get_center())
-	await tap(town._cards["kuyu"]["button"].get_global_rect().get_center())
-	await tap(town._cards["kervansaray"]["button"].get_global_rect().get_center())
-	await tap(town._cards["pazar"]["button"].get_global_rect().get_center())
+	for id in ["pazar", "kuyu", "kervansaray", "pazar"]:
+		await tap(town.scene.button_for(id).get_global_rect().get_center())
+		await tap(town.upgrade_button.get_global_rect().get_center())
 	check(TownModel.level_of(d, "pazar") == 2 and TownModel.level_of(d, "kuyu") == 1 and TownModel.level_of(d, "kervansaray") == 2, "pazar 2, kuyu 1, kervansaray 2")
 	await create_timer(0.6).timeout
 	await shot("k2_kasaba_gelisti")
@@ -678,6 +683,56 @@ func run_junction() -> void:
 	await frames(2)
 	await wait_scene("PuzzleBoard")
 	check(current_scene.canvas._slot_rects.size() == 1, "bölüm 1 tepsisinde yalnız düz parça")
+
+
+## Çevrim içi ekranlar ağ olmadan: menü kısayolları, yarış kodu, sıralama, ayarlar; hiçbiri çökmez.
+func run_online() -> void:
+	var online: Node = root.get_node("OnlineService")
+	check(online.offline, "oyun testinde ağa çıkılmıyor")
+	gs().data["last_completed_level"] = 12
+	gs().data["settings"].erase("player_name")
+	change_scene_to_file("res://scenes/level_select.tscn")
+	await wait_scene("LevelSelect")
+	await frames(3)
+	await shot("o1_menu")
+	check(find_button(t("RACE_TITLE")) != null, "menüde yarış kısayolu")
+	check(current_scene.find_child("SettingsButton", true, false) != null, "başlıkta ayarlar dişlisi")
+	await tap_button(t("RACE_TITLE"))
+	check(await wait_scene("Race"), "yarış ekranı açıldı")
+	var race: Node = current_scene
+	check(race.join_button.disabled and race.status.text == t("ONLINE_OFFLINE"), "çevrim dışıyken katıl kapalı, açıklama var")
+	race.code_edit.text = "ab"
+	race._join()
+	check(race.status.text == t("RACE_BAD_CODE"), "hatalı kod uyarısı")
+	await shot("o2_yaris")
+	SceneRouter_goto("goto_leaderboard")
+	check(await wait_scene("Leaderboard"), "sıralama ekranı açıldı")
+	await frames(3)
+	check(current_scene.status.text == t("ONLINE_OFFLINE"), "sıralama çevrim dışı mesajı")
+	await shot("o3_siralama")
+	SceneRouter_goto("goto_settings")
+	check(await wait_scene("Settings"), "ayarlar açıldı")
+	await frames(3)
+	var st: Node = current_scene
+	check(st.name_edit != null and st.name_edit.text.begins_with("Kervancı"), "varsayılan takma ad")
+	st.name_edit.text = "  Çağın<>  "
+	st._save_name()
+	check(str(gs().data["settings"]["player_name"]) == "Çağın", "takma ad temizlenip kaydedildi")
+	check(st._toggles.has("cloud_save"), "bulut yedeği anahtarı")
+	await shot("o4_ayarlar")
+	# Yarış kipinde bulmaca: açıklama şeridi yarışı gösterir
+	gs().race = {"code": "ABC234", "level_index": 0, "entries": [{"user_id": "x", "name": "Ali", "moves": 5, "stars": 3}]}
+	gs().current_level_index = 0
+	change_scene_to_file("res://scenes/puzzle_board.tscn")
+	await wait_scene("PuzzleBoard")
+	await frames(3)
+	check(current_scene.info_label.text == t("RACE_INFO") % ["ABC234", 5], "bulmacada yarış bilgisi")
+	await shot("o5_yaris_bolum")
+	gs().race = {}
+
+
+func SceneRouter_goto(method: String) -> void:
+	root.get_node("SceneRouter").call(method)
 
 
 func run_bridge() -> void:

@@ -1,65 +1,101 @@
 extends Control
-## Kasaba ekranı (plan §4.3): binaları gör, altın ve ticaret malıyla geliştir.
+## Kasaba ekranı (plan §4.3): binalar meydanda durur; dokunulan binanın kartı altta açılır,
+## altın ve ticaret malıyla kurulur / geliştirilir.
 
-const NAME_KEYS := {"kervansaray": "B_KERVANSARAY", "pazar": "B_PAZAR", "kuyu": "B_KUYU",
-		"ahir": "B_AHIR", "han": "B_HAN", "cesme": "B_CESME", "atolye": "B_ATOLYE"}
+const NAME_KEYS := TownScene.NAME_KEYS
 
-var _wallet: Label
+var scene: TownScene
+var selected := ""
+var upgrade_button: Button
+var _gold_pill: PanelContainer
+var _goods_pill: PanelContainer
 var _town_label: Label
-var _cards: Dictionary = {}  # id -> {icon, level, effect, cost, button, reason}
+var _card_icon: BuildingIcon
+var _name: Label
+var _level: Label
+var _effect: Label
+var _next: Label
+var _cost: Label
+var _reason: Label
 
 
 func _ready() -> void:
 	AnalyticsService.track("town_opened", {"town_level": TownModel.town_level(GameState.data)})
 	AudioManager.play_music("town")
-	var box := UiKit.build_screen(self, 18, "town")
+	var box := UiKit.build_screen(self, 14, "town")
 	box.add_child(UiKit.header(tr("TOWN"), tr("MENU"), SceneRouter.goto_menu))
 
-	_town_label = UiKit.label("", 34, UiKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
-	box.add_child(_town_label)
-	_wallet = UiKit.label("", 40, UiKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	box.add_child(_wallet)
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 12)
+	_town_label = UiKit.label("", 34, Color("#fff1cf"), HORIZONTAL_ALIGNMENT_LEFT)
+	_town_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_town_label.add_theme_color_override("font_outline_color", Color(0.2, 0.1, 0.05))
+	_town_label.add_theme_constant_override("outline_size", 10)
+	bar.add_child(_town_label)
+	_gold_pill = UiKit.pill("ui/gold.png", "", 34)
+	bar.add_child(_gold_pill)
+	_goods_pill = UiKit.pill("ui/goods.png", "", 34)
+	bar.add_child(_goods_pill)
+	box.add_child(bar)
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	box.add_child(scroll)
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 18)
-	scroll.add_child(list)
+	scene = TownScene.new()
+	scene.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scene.custom_minimum_size.y = 760
+	box.add_child(scene)
+	var ids: Array = []
 	for b in TownModel.defs():
-		list.add_child(_make_card(b["id"]))
-	_refresh()
+		ids.append(b["id"])
+	scene.setup(ids)
+	scene.building_pressed.connect(select)
+
+	box.add_child(_make_card())
+	# İlk seçim: geliştirilebilir bir bina varsa o, yoksa kervansaray
+	var first := "kervansaray"
+	for id in ids:
+		if TownModel.block_reason(GameState.data, id) == "":
+			first = id
+			break
+	select(first)
 
 
-func _make_card(id: String) -> Control:
+func _make_card() -> Control:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiKit.card_style("dark", 22))
+	panel.add_theme_stylebox_override("panel", UiKit.card_style("paper", 26))
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 20)
+	row.add_theme_constant_override("separation", 18)
 	panel.add_child(row)
-	var icon := BuildingIcon.new(id, TownModel.level_of(GameState.data, id))
-	row.add_child(icon)
+	_card_icon = BuildingIcon.new("kervansaray", 0)
+	_card_icon.custom_minimum_size = Vector2(200, 200)
+	row.add_child(_card_icon)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 4)
 	row.add_child(col)
-	col.add_child(UiKit.label(tr(NAME_KEYS[id]), 44, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_LEFT))
-	var lv := UiKit.label("", 32, UiKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	col.add_child(lv)
-	var fx := UiKit.label("", 28, UiKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
-	col.add_child(fx)
-	var cost := UiKit.label("", 30, UiKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	col.add_child(cost)
-	var reason := UiKit.label("", 28, Color("#e07b6a"), HORIZONTAL_ALIGNMENT_LEFT)
-	col.add_child(reason)
-	var btn := UiKit.button("", _on_upgrade.bind(id), 96)
-	col.add_child(btn)
-	_cards[id] = {"icon": icon, "level": lv, "effect": fx, "cost": cost, "button": btn, "reason": reason}
+	_name = UiKit.label("", 48, Color("#b04a28"), HORIZONTAL_ALIGNMENT_LEFT)
+	col.add_child(_name)
+	_level = UiKit.label("", 32, UiKit.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	col.add_child(_level)
+	_effect = UiKit.label("", 30, UiKit.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	col.add_child(_effect)
+	_next = UiKit.label("", 28, Color("#2f7a52"), HORIZONTAL_ALIGNMENT_LEFT)
+	col.add_child(_next)
+	_cost = UiKit.label("", 30, UiKit.INK, HORIZONTAL_ALIGNMENT_LEFT)
+	col.add_child(_cost)
+	_reason = UiKit.label("", 28, Color("#c0392b"), HORIZONTAL_ALIGNMENT_LEFT)
+	col.add_child(_reason)
+	upgrade_button = UiKit.button("", func() -> void: _on_upgrade(selected), 104)
+	col.add_child(upgrade_button)
 	return panel
 
 
-func _effect_text(id: String, lv: int) -> String:
+## Bir binayı seçer: meydanda halka, altta kartı.
+func select(id: String) -> void:
+	selected = id
+	scene.selected = id
+	_refresh()
+
+
+func _value_text(id: String, lv: int) -> String:
 	var b := TownModel.def(id)
 	var vals: Array = b.get("values", [])
 	var shown := lv if lv > 0 else 1
@@ -80,40 +116,58 @@ func _cost_text(cost: Dictionary) -> String:
 	return " + ".join(parts)
 
 
+func _reason_text(id: String, reason: String) -> String:
+	match reason:
+		"locked":
+			return tr("R_LOCKED") % int(TownModel.def(id)["unlock_level"])
+		"max":
+			return tr("R_MAX")
+		"town_level":
+			return tr("R_TOWN_LEVEL")
+		"gold":
+			return tr("R_GOLD")
+		"trade_goods":
+			return tr("R_GOODS")
+	return ""
+
+
 func _refresh() -> void:
 	var d := GameState.data
 	var cur: Dictionary = d["currencies"]
-	_wallet.text = "%s   ·   %s" % [tr("GOLD_SHORT") % int(cur.get("gold", 0)), tr("GOODS_SHORT") % int(cur.get("trade_goods", 0))]
+	(_gold_pill.find_child("Text", true, false) as Label).text = str(int(cur.get("gold", 0)))
+	(_goods_pill.find_child("Text", true, false) as Label).text = str(int(cur.get("trade_goods", 0)))
 	_town_label.text = tr("TOWN_LEVEL") % TownModel.town_level(d)
-	for id in _cards:
-		var c: Dictionary = _cards[id]
-		var b := TownModel.def(id)
-		var lv := TownModel.level_of(d, id)
-		var max_lv := int(b["max_level"])
-		c["icon"].level = lv
-		c["level"].text = tr("NOT_BUILT") if lv == 0 else tr("LEVEL_X") % [lv, max_lv]
-		c["effect"].text = _effect_text(id, lv)
-		var cost := TownModel.next_cost(d, id)
-		c["cost"].text = "" if cost.is_empty() else tr("COST") % _cost_text(cost)
+	var status := {}
+	for b in TownModel.defs():
+		var id: String = b["id"]
 		var reason := TownModel.block_reason(d, id)
-		var reason_text := ""
-		match reason:
-			"locked":
-				reason_text = tr("R_LOCKED") % int(b["unlock_level"])
-			"max":
-				reason_text = tr("R_MAX")
-			"town_level":
-				reason_text = tr("R_TOWN_LEVEL")
-			"gold":
-				reason_text = tr("R_GOLD")
-			"trade_goods":
-				reason_text = tr("R_GOODS")
-		c["reason"].text = reason_text
-		c["reason"].visible = reason_text != ""
-		var btn: Button = c["button"]
-		btn.text = tr("BUILD") if lv == 0 else tr("UPGRADE")
-		btn.disabled = reason != ""
-		btn.visible = reason != "max"
+		status[id] = {"level": TownModel.level_of(d, id), "locked": reason == "locked",
+				"ready": reason == "", "unlock": int(b["unlock_level"])}
+	scene.refresh(status)
+	if selected.is_empty():
+		return
+	var id := selected
+	var b := TownModel.def(id)
+	var lv := TownModel.level_of(d, id)
+	var max_lv := int(b["max_level"])
+	_card_icon.building_id = id
+	_card_icon.level = lv
+	_card_icon.queue_redraw()
+	_name.text = tr(NAME_KEYS[id])
+	_level.text = tr("NOT_BUILT") if lv == 0 else tr("LEVEL_X") % [lv, max_lv]
+	_effect.text = _value_text(id, lv) if lv > 0 else ""
+	_effect.visible = lv > 0
+	_next.text = (tr("NEXT_EFFECT") % _value_text(id, lv + 1)) if lv < max_lv and id != "kervansaray" else ""
+	_next.visible = _next.text != ""
+	var cost := TownModel.next_cost(d, id)
+	_cost.text = "" if cost.is_empty() else tr("COST") % _cost_text(cost)
+	_cost.visible = _cost.text != ""
+	var reason := TownModel.block_reason(d, id)
+	_reason.text = _reason_text(id, reason)
+	_reason.visible = _reason.text != ""
+	upgrade_button.text = tr("BUILD") if lv == 0 else tr("UPGRADE")
+	upgrade_button.disabled = reason != ""
+	upgrade_button.visible = reason != "max"
 
 
 func _on_upgrade(id: String) -> void:
@@ -121,10 +175,12 @@ func _on_upgrade(id: String) -> void:
 	if not GameState.upgrade_building(id):
 		return
 	AudioManager.play_sfx("building_build" if was == 0 else "building_upgrade")
-	var icon: BuildingIcon = _cards[id]["icon"]
-	var tw := create_tween()
-	icon.pulse = 1.0
-	tw.tween_property(icon, "pulse", 0.0, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	for icon in [scene.icon_for(id), _card_icon]:
+		if icon == null:
+			continue
+		icon.pulse = 1.0
+		var tw := create_tween()
+		tw.tween_property(icon, "pulse", 0.0, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	_refresh()
 
 

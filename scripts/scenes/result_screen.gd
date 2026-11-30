@@ -78,12 +78,24 @@ func _ready() -> void:
 				dbl.icon = Art.tex("ui/ad.png")
 				dbl.expand_icon = true
 			cbox.add_child(dbl)
+	# Çevrim içi satırı: günlük sıralama ya da yarış sonucu (ağ yanıtı gelince güncellenir)
+	var in_race: bool = won and not daily and not GameState.race.is_empty() \
+			and int(GameState.race.get("level_index", -1)) == idx
+	if won and OnlineService.available() and (daily or in_race):
+		_online_label = UiKit.label(tr("ONLINE_LOADING"), 32, Color("#2f7a52"))
+		cbox.add_child(_online_label)
+		if daily:
+			_submit_daily(int(r.get("moves_used", 0)))
+		else:
+			_submit_race(int(r.get("moves_used", 0)), int(r.get("stars", 0)))
 	var spacer := Control.new()
 	spacer.custom_minimum_size.y = 20
 	box.add_child(spacer)
 	if daily:
 		if won:
 			box.add_child(UiKit.label(tr("DAILY_STREAK") % int(r.get("streak", 1)), 44, UiKit.ACCENT))
+			if OnlineService.available():
+				box.add_child(UiKit.button(tr("LEADERBOARD_TITLE"), SceneRouter.goto_leaderboard, 116, "gold"))
 		else:
 			box.add_child(UiKit.button(tr("RETRY"), GameState.start_daily, 140))
 		box.add_child(UiKit.button(tr("MENU"), SceneRouter.goto_menu, 120, "secondary"))
@@ -96,8 +108,59 @@ func _ready() -> void:
 	if won:
 		var town_text := tr("TOWN") + ("  !" if TownModel.any_upgrade_available(GameState.data) else "")
 		box.add_child(UiKit.button(town_text, SceneRouter.goto_town, 130, "gold"))
+		if OnlineService.available() and not in_race:
+			_challenge_btn = UiKit.button(tr("RACE_CHALLENGE"), _on_challenge.bind(idx, int(r.get("moves_used", 0)),
+					int(r.get("stars", 0))), 116, "secondary")
+			box.add_child(_challenge_btn)
 	box.add_child(UiKit.button(tr("RETRY"), SceneRouter.goto_level.bind(idx), 120, "secondary"))
 	box.add_child(UiKit.button(tr("MENU"), SceneRouter.goto_menu, 120, "secondary"))
+
+
+var _online_label: Label
+var _challenge_btn: Button
+
+
+func _submit_daily(moves: int) -> void:
+	var res: Dictionary = await OnlineService.submit_daily(GameState.today(), moves)
+	if not is_instance_valid(_online_label):
+		return
+	_online_label.text = tr("DAILY_RANK") % [int(res["rank"]), int(res["total"])] if res.get("ok", false) \
+			else tr("ONLINE_OFFLINE")
+
+
+func _submit_race(moves: int, stars: int) -> void:
+	var code := str(GameState.race["code"])
+	await OnlineService.submit_race(code, moves, stars, [])
+	var race: Dictionary = await OnlineService.get_race(code)
+	if not is_instance_valid(_online_label):
+		return
+	if not race.get("ok", false):
+		_online_label.text = tr("ONLINE_OFFLINE")
+		return
+	GameState.race = race
+	var rank := OnlineLogic.race_rank(race["entries"], OnlineService.user_id())
+	var lines := PackedStringArray([tr("RACE_RESULT") % [rank, race["entries"].size()]])
+	for i in range(mini(3, race["entries"].size())):
+		var e: Dictionary = race["entries"][i]
+		lines.append("%d. %s · %s" % [i + 1, str(e["name"]), tr("MOVES_N") % int(e["moves"])])
+	_online_label.text = "\n".join(lines)
+
+
+## Bu bölüm için yarış açar, kodu gösterip panoya kopyalar.
+func _on_challenge(idx: int, moves: int, stars: int) -> void:
+	_challenge_btn.disabled = true
+	_challenge_btn.text = tr("ONLINE_LOADING")
+	var code: String = await OnlineService.create_race(idx, moves, stars, [])
+	if not is_inside_tree():
+		return
+	if code.is_empty():
+		_challenge_btn.text = tr("ONLINE_OFFLINE")
+		_challenge_btn.disabled = false
+		return
+	_challenge_btn.text = tr("RACE_CODE_SHORT") % code
+	DisplayServer.clipboard_set(tr("RACE_SHARE") % [idx + 1, moves, code])
+	if not await UiKit.ask(self, tr("RACE_CREATED_TITLE"), tr("RACE_CREATED_BODY") % [code, idx + 1], tr("OK"), tr("MENU")):
+		SceneRouter.goto_menu()
 
 
 var _double_btn: Button

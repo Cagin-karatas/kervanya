@@ -14,19 +14,23 @@ var _dragged := false
 
 
 func _ready() -> void:
-	var box := UiKit.build_screen(self, 24, "menu")
+	var box := UiKit.build_screen(self, 18, "menu")
+	# Üst şerit: logo + ad + sürüm solda, para hapları sağda
 	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 20)
-	head.alignment = BoxContainer.ALIGNMENT_CENTER
-	var logo := UiKit.icon("ui/logo.png", 150)
+	head.add_theme_constant_override("separation", 14)
+	var logo := UiKit.icon("ui/logo.png", 120)
 	if logo != null:
 		head.add_child(logo)
 	var head_text := VBoxContainer.new()
 	head_text.alignment = BoxContainer.ALIGNMENT_CENTER
+	head_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(head_text)
-	box.add_child(head)
-	var title := UiKit.label("KERVANYA", 80, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_LEFT)
+	var title := UiKit.label("KERVANYA", 66, Color("#ffd36e"), HORIZONTAL_ALIGNMENT_LEFT)
 	title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	title.add_theme_color_override("font_outline_color", Color(0.3, 0.12, 0.05))
+	title.add_theme_constant_override("outline_size", 16)
+	title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
+	title.add_theme_constant_override("shadow_offset_y", 6)
 	# Gizli test raporu girişi: başlığa 3 saniye içinde 5 kez dokun.
 	if ProjectSettings.get_setting("kervanya/test_tools", false):
 		title.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -34,32 +38,38 @@ func _ready() -> void:
 	head_text.add_child(title)
 	# Sürüm numarası: telefonda/web'de hangi sürümün açık olduğunu görmek için.
 	var version := str(ProjectSettings.get_setting("application/config/version", "0"))
-	var sub := UiKit.label("%s · v%s" % [tr("MENU_SUBTITLE"), version], 32, UiKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT)
+	var sub := UiKit.label("%s · v%s" % [tr("MENU_SUBTITLE"), version], 28, Color("#e9d8b8"), HORIZONTAL_ALIGNMENT_LEFT)
 	sub.autowrap_mode = TextServer.AUTOWRAP_OFF
 	head_text.add_child(sub)
-	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 20)
 	var cur: Dictionary = GameState.data.get("currencies", {})
-	var wallet := UiKit.label("%s · %s" % [tr("GOLD_SHORT") % int(cur.get("gold", 0)),
-			tr("GOODS_SHORT") % int(cur.get("trade_goods", 0))], 36, UiKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
-	wallet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(wallet)
-	var town_text := tr("TOWN") + ("  !" if TownModel.any_upgrade_available(GameState.data) else "")
-	var town := UiKit.button(town_text, SceneRouter.goto_town, 110)
-	town.size_flags_horizontal = Control.SIZE_FILL
-	town.custom_minimum_size.x = 300
-	bar.add_child(town)
-	var settings := UiKit.button(tr("SETTINGS"), SceneRouter.goto_settings, 110, "secondary")
-	settings.size_flags_horizontal = Control.SIZE_FILL
-	settings.custom_minimum_size.x = 260
-	bar.add_child(settings)
-	box.add_child(bar)
-	# Kısayollar: 2x2 (görevler, günün bulmacası, başarımlar, koleksiyon)
+	var pills := VBoxContainer.new()
+	pills.add_theme_constant_override("separation", 8)
+	pills.alignment = BoxContainer.ALIGNMENT_CENTER
+	pills.add_child(UiKit.pill("ui/gold.png", str(int(cur.get("gold", 0))), 36))
+	pills.add_child(UiKit.pill("ui/goods.png", str(int(cur.get("trade_goods", 0))), 36))
+	head.add_child(pills)
+	# Ayarlar: başlıkta dişli düğme
+	var gear := Button.new()
+	gear.name = "SettingsButton"
+	gear.tooltip_text = tr("SETTINGS")
+	gear.icon = Art.tex("ui/ic_gear.png")
+	gear.expand_icon = true
+	gear.custom_minimum_size = Vector2(110, 110)
+	gear.flat = true
+	for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		gear.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	gear.pressed.connect(UiKit._tap_sound)
+	gear.pressed.connect(SceneRouter.goto_settings)
+	head.add_child(gear)
+	box.add_child(head)
+	# Kısayollar: 3x2 ikonlu kare düğmeler
 	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 14)
-	grid.add_theme_constant_override("v_separation", 12)
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 10)
 	box.add_child(grid)
+	var town_text := tr("TOWN") + ("  !" if TownModel.any_upgrade_available(GameState.data) else "")
+	grid.add_child(UiKit.tile(town_text, "ui/ic_town.png", SceneRouter.goto_town, "primary"))
 	if GameState.quests_enabled():
 		var st := GameState.quests()
 		var done := 0
@@ -69,24 +79,21 @@ func _ready() -> void:
 		var qtext := tr("QUESTS_TITLE") + "  %d/%d" % [done, st["quests"].size()]
 		if DailyQuests.claimable(st) > 0:
 			qtext += "  !"
-		var qb := UiKit.button(qtext, SceneRouter.goto_quests, 96, "secondary")
-		qb.add_theme_font_size_override("font_size", 34)
-		grid.add_child(qb)
+		grid.add_child(UiKit.tile(qtext, "ui/ic_quests.png", SceneRouter.goto_quests))
 	grid.add_child(_daily_button())
 	GameState.check_achievements()
 	var atext := tr("ACHIEVEMENTS_TITLE")
 	if Achievements.claimable(GameState.achievements_state()) > 0:
 		atext += "  !"
-	var ab := UiKit.button(atext, SceneRouter.goto_achievements, 96, "secondary")
-	ab.add_theme_font_size_override("font_size", 34)
-	grid.add_child(ab)
+	grid.add_child(UiKit.tile(atext, "ui/ic_trophy.png", SceneRouter.goto_achievements))
 	var found := 0
 	for k in GameState.inventory():
 		if int(GameState.inventory()[k]) > 0:
 			found += 1
-	var cb := UiKit.button(tr("COLLECTION_TITLE") + "  %d/12" % found, SceneRouter.goto_collection, 96, "secondary")
-	cb.add_theme_font_size_override("font_size", 34)
-	grid.add_child(cb)
+	grid.add_child(UiKit.tile(tr("COLLECTION_TITLE") + "  %d/12" % found, "ui/ic_chest.png", SceneRouter.goto_collection))
+	grid.add_child(UiKit.tile(tr("RACE_TITLE"), "ui/ic_race.png", SceneRouter.goto_race))
+	for c in grid.get_children():
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	AudioManager.play_music("town")
 	# Bölüm sayısı arttıkça liste kaydırılır; açılışta oynanacak sıradaki bölüm görünür.
 	scroll = ScrollContainer.new()
@@ -100,13 +107,20 @@ func _ready() -> void:
 	map.build(GameState.level_count(), next_index)
 	map.level_pressed.connect(_on_level_pressed)
 	_scroll_to.call_deferred(map.node_control(next_index))
+	# Büyük "Oyna" düğmesi: sıradaki bölümü açar
+	var play := UiKit.button(tr("PLAY_LEVEL") % (next_index + 1), SceneRouter.goto_level.bind(next_index), 140, "primary")
+	play.icon = Art.tex("ui/ic_play.png")
+	play.expand_icon = true
+	play.add_theme_constant_override("icon_max_width", 56)
+	play.add_theme_font_size_override("font_size", int(54 * UiKit.text_scale()))
+	box.add_child(play)
 
 
 ## Günün bulmacası düğmesi: seri ve bugün çözülüp çözülmediği.
 func _daily_button() -> Button:
 	var b: Button
 	if not GameState.daily_unlocked():
-		b = UiKit.button(tr("DAILY_LOCKED_SHORT") % DailyPuzzle.UNLOCK_AFTER, func() -> void: pass, 96)
+		b = UiKit.tile(tr("DAILY_LOCKED_SHORT") % DailyPuzzle.UNLOCK_AFTER, "ui/ic_lock.png", func() -> void: pass)
 		b.disabled = true
 	else:
 		var st := GameState.daily_state()
@@ -115,8 +129,7 @@ func _daily_button() -> Button:
 			text += "  ✓"
 		if int(st.get("streak", 0)) > 0:
 			text += "  ·  " + tr("DAILY_STREAK_SHORT") % int(st["streak"])
-		b = UiKit.button(text, GameState.start_daily, 96, "gold")
-	b.add_theme_font_size_override("font_size", 34)
+		b = UiKit.tile(text, "ui/ic_daily.png", GameState.start_daily, "gold")
 	return b
 
 

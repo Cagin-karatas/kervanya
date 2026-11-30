@@ -46,7 +46,7 @@ func _ready() -> void:
 	progress.max_value = 1.0
 	progress.show_percentage = false
 	progress.custom_minimum_size.y = 26
-	_bar_style(progress, Color("#e0a93b"))
+	UiKit.style_bar(progress, Color("#e0a93b"))
 	box.add_child(progress)
 
 	water_bar = ProgressBar.new()
@@ -74,10 +74,25 @@ func _ready() -> void:
 	stats.add_child(bp)
 	box.add_child(stats)
 
+	# Oyun alanı: ahşap çerçeve içinde (kenarı kesik dikdörtgen görünmesin)
+	var frame := PanelContainer.new()
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var fsb := StyleBoxFlat.new()
+	fsb.bg_color = Color("#3a2318")
+	fsb.border_color = Color("#7a4f2c")
+	fsb.set_border_width_all(10)
+	fsb.set_corner_radius_all(26)
+	fsb.set_content_margin_all(12)
+	fsb.shadow_color = Color(0, 0, 0, 0.45)
+	fsb.shadow_size = 14
+	fsb.shadow_offset = Vector2(0, 8)
+	frame.add_theme_stylebox_override("panel", fsb)
+	box.add_child(frame)
 	view = JourneyView.new()
 	view.model = model
+	view.clip_contents = true
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(view)
+	frame.add_child(view)
 
 	info_label = UiKit.label(tr("JOURNEY_HELP"), 32, Color("#e9d8b8"))
 	box.add_child(info_label)
@@ -98,22 +113,6 @@ func _ready() -> void:
 	AudioManager.play_music("journey")
 	AnalyticsService.track("journey_start", {"level_number": _level_number, "difficulty": diff})
 	_refresh()
-
-
-## İlerleme çubuğu: koyu yuva, kenarlı renkli dolgu.
-static func _bar_style(bar: ProgressBar, col: Color) -> void:
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = col
-	fill.set_corner_radius_all(12)
-	fill.border_color = col.lightened(0.35)
-	fill.border_width_top = 3
-	bar.add_theme_stylebox_override("fill", fill)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.08, 0.05, 0.03, 0.7)
-	bg.border_color = Color("#3a2318")
-	bg.set_border_width_all(3)
-	bg.set_corner_radius_all(12)
-	bar.add_theme_stylebox_override("background", bg)
 
 
 func _process(delta: float) -> void:

@@ -48,6 +48,10 @@ func load_data() -> Dictionary:
 
 
 func save_data(data: Dictionary) -> bool:
+	# Bulut kaydı: değişiklik işaretlenir, OnlineService uygun anda (dakikada en çok bir) gönderir.
+	var online := get_node_or_null("/root/OnlineService")
+	if online != null:
+		online.mark_dirty()
 	var payload := JSON.stringify(data)
 	var envelope := JSON.stringify({
 		"save_version": SAVE_VERSION,

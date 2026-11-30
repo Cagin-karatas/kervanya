@@ -611,12 +611,11 @@ func _draw_tray() -> void:
 		var count := model.tray_count(t)
 		var dragging_this: bool = _drag.get("source") == "tray" and _drag.get("type") == t
 		var shown := count - (1 if dragging_this else 0)
-		var slot := StyleBoxFlat.new()
-		slot.bg_color = Color("#5a3b24") if count > 0 else Color("#3a2a1e")
-		slot.border_color = Color("#3a2318")
-		slot.set_border_width_all(4)
-		slot.border_width_bottom = 9
-		slot.set_corner_radius_all(26)
+		# Tepsi kutusu: koyu deri kart; boşalınca soluk
+		var slot := UiKit.card_style("dark", 0)
+		if count <= 0:
+			slot = slot.duplicate()
+			(slot as StyleBox).set("modulate_color", Color(0.6, 0.58, 0.55))
 		draw_style_box(slot, r)
 		var icon_size := minf(r.size.y * 0.7, r.size.x * 0.5)
 		var icon := Rect2(r.position + Vector2(r.size.x * 0.08, (r.size.y - icon_size) / 2.0), Vector2(icon_size, icon_size))

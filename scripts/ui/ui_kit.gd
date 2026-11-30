@@ -98,6 +98,49 @@ static func ribbon(text: String, good: bool = true) -> Control:
 	return holder
 
 
+## Kare kısayol düğmesi: üstte ikon, altta yazı (ana menü). Yazı testlerde düğmeyi bulmak için aynen kalır.
+static func tile(text: String, icon_rel: String, on_pressed: Callable, kind: String = "secondary") -> Button:
+	var b := button(text, on_pressed, 168, kind)
+	b.icon = Art.tex(icon_rel)
+	b.expand_icon = true
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	b.add_theme_constant_override("icon_max_width", 92)
+	b.add_theme_constant_override("h_separation", 2)
+	b.add_theme_font_size_override("font_size", int(30 * text_scale()))
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.clip_text = false
+	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var sb := b.get_theme_stylebox(st).duplicate() as StyleBox
+		sb.content_margin_top = 14 if not st.begins_with("pressed") and st != "hover_pressed" else 22
+		b.add_theme_stylebox_override(st, sb)
+	return b
+
+
+## İlerleme çubuğu: koyu yuva, parlak kenarlı renkli dolgu.
+static func style_bar(bar: ProgressBar, col: Color = ACCENT) -> void:
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = col
+	fill.set_corner_radius_all(12)
+	fill.border_color = col.lightened(0.35)
+	fill.border_width_top = 3
+	bar.add_theme_stylebox_override("fill", fill)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.08, 0.05, 0.03, 0.7)
+	bg.border_color = Color("#3a2318")
+	bg.set_border_width_all(3)
+	bg.set_corner_radius_all(12)
+	bar.add_theme_stylebox_override("background", bg)
+
+
+## Bölüm başlığı (kart grupları üstünde küçük altın yazı).
+static func section(text: String) -> Label:
+	var l := label(text, 34, Color("#ffd36e"), HORIZONTAL_ALIGNMENT_LEFT)
+	l.add_theme_color_override("font_outline_color", Color(0.2, 0.1, 0.05))
+	l.add_theme_constant_override("outline_size", 8)
+	return l
+
+
 ## İkonlu küçük gösterge (hamle, altın): koyu hap içinde ikon + sayı.
 static func pill(icon_rel: String, text: String, font_size: int = 40) -> PanelContainer:
 	var p := PanelContainer.new()
@@ -194,9 +237,10 @@ static func _tex_box(rel: String) -> StyleBoxTexture:
 ## Görsel paketle uyumlu buton: parlak üst yüz, koyu alt kenar, basılınca "iner".
 ## kind: primary (kiremit), secondary (turkuaz), gold (altın, koyu yazı).
 static func style_button(b: Button, kind: String = "primary") -> void:
-	var normal := _tex_box("ui/btn_%s.png" % kind)
+	var tex_kind := "disabled" if kind == "disabled_look" else kind
+	var normal := _tex_box("ui/btn_%s.png" % tex_kind)
 	if normal != null:
-		var pressed := _tex_box("ui/btn_%s_pressed.png" % kind)
+		var pressed := _tex_box("ui/btn_%s_pressed.png" % tex_kind)
 		pressed.content_margin_top = 18
 		pressed.content_margin_bottom = 8
 		b.add_theme_stylebox_override("normal", normal)
