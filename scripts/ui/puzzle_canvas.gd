@@ -496,6 +496,8 @@ func _draw_chip(r: Rect2, text: String, color: Color) -> void:
 	draw_circle(p, rad, Color(0.17, 0.15, 0.13))
 	draw_circle(p, rad * 0.82, color)
 	var fs := int(rad * 1.25)
+	if fs < 4:
+		return   # ilk karede alan henüz boyutlanmamış olabilir
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	draw_string(font, p + Vector2(-w / 2.0, fs * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 

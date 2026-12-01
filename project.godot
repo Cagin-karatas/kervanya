@@ -61,7 +61,7 @@ locale/translations=PackedStringArray("res://localization/strings.en.translation
 
 remote_config_url=""
 
-test_tools=true
+test_tools=false
 
 [rendering]
 

@@ -1,6 +1,6 @@
 {
   "comment": "Uzaktan yapılandırma varsayılanları. Aynı anahtarlar kervanya/remote_config_url adresindeki JSON ile ezilebilir (reklamı kapatma anahtarı vb.).",
-  "ads_enabled": true,
+  "ads_enabled": false,
   "ads_test_mode": true,
   "ad_extra_moves": 3,
   "ad_daily_cap": 12,

@@ -115,6 +115,13 @@ func _ready() -> void:
 	spacer.custom_minimum_size.y = 20
 	body.add_child(spacer)
 	body.add_child(UiKit.button(tr("PRIVACY_TITLE"), SceneRouter.goto_privacy, 104, "secondary"))
+	var tips := UiKit.button(tr("TIPS_RESET"), func() -> void: pass, 104, "secondary")
+	tips.name = "TipsReset"
+	tips.pressed.connect(func() -> void:
+		GameState.data["tips_seen"] = {}
+		SaveManager.save_data(GameState.data)
+		tips.text = tr("TIPS_RESET_DONE"))
+	body.add_child(tips)
 
 
 ## Açık: altın düğme "Açık"; kapalı: gri düğme "Kapalı". Basılı görünüm yerine tür değişir.

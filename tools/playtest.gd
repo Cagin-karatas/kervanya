@@ -33,10 +33,13 @@ func _main() -> void:
 	await frames(3)
 	# Otomatik testte reklam ekranı beklenmez; "demo" dışındaki kiplerde reklam teklifi kapalı.
 	root.get_node("AdsService").instant = true
+	ProjectSettings.set_setting("kervanya/test_tools", true)   # yayında kapalı; testler gizli raporu da dener
 	JourneyModel.events_off = mode != "events"
 	root.get_node("GameState").tips_off = mode != "newplayer"
 	if mode != "demo":
 		root.get_node("RemoteConfig").override("ads_enabled", false)
+	else:
+		root.get_node("RemoteConfig").override("ads_enabled", true)   # 1.0 reklamsız; demo kipi eski akışı dener
 		consent()
 	match mode:
 		"full":
