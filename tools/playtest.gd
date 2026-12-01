@@ -57,6 +57,8 @@ func _main() -> void:
 			await run_bridge()
 		"online":
 			await run_online()
+		"trade":
+			await run_trade()
 		"demo":
 			await run_demo()
 	print("\nSONUÇ [%s] %d geçti, %d başarısız" % [mode, passed, failed])
@@ -729,6 +731,58 @@ func run_online() -> void:
 	check(current_scene.info_label.text == t("RACE_INFO") % ["ABC234", 5], "bulmacada yarış bilgisi")
 	await shot("o5_yaris_bolum")
 	gs().race = {}
+
+
+## Ticaret: kasabadan pazara git, Taş Vadi'de tuz al, Nehir Boyu'nda kârla sat; yolculukta yük kazan/kaybet.
+func run_trade() -> void:
+	var d: Dictionary = gs().data
+	d["currencies"] = {"gold": 200, "trade_goods": 0}
+	d["building_levels"] = {"kervansaray": 1, "pazar": 1}
+	d["last_completed_level"] = 22
+	d["caravan_region"] = 0
+	d["cargo"] = {}
+	change_scene_to_file("res://scenes/town.tscn")
+	await wait_scene("Town")
+	await frames(2)
+	var town: Node = current_scene
+	await tap(town.scene.button_for("pazar").get_global_rect().get_center())
+	check(town.market_button.visible, "pazar kartında 'Pazara git'")
+	await tap(town.market_button.get_global_rect().get_center())
+	check(await wait_scene("Market"), "pazar ekranı açıldı")
+	await frames(3)
+	var m: Node = current_scene
+	check(m._rows["cay"]["buy"].visible == false, "Taş Vadi'de çay satılmıyor (aranıyor)")
+	check(not m._rows["baharat"]["card"].visible and m._locked_label.visible, "Kum Denizi malı kilitli, özet satırda")
+	var gold0 := int(d["currencies"]["gold"])
+	for i in range(3):
+		await tap(m._rows["tuz"]["buy"].get_global_rect().get_center())
+	check(TradeModel.qty(d, "tuz") == 3, "dokunarak 3 tuz alındı")
+	check(int(d["currencies"]["gold"]) < gold0, "altın düştü")
+	await shot("t1_pazar_tas_vadi")
+	# Kervan Nehir Boyu'na varır (bölüm 21 kazanılmış gibi), orada sat
+	gs().record_win(20, gs().levels[20].star_thresholds[0])
+	check(gs().caravan_region() == 1 and int(gs().last_result.get("arrived_region", -1)) == 1, "kervan Nehir Boyu'na vardı")
+	var before := int(d["currencies"]["gold"])
+	change_scene_to_file("res://scenes/market.tscn")
+	await wait_scene("Market")
+	await frames(3)
+	m = current_scene
+	for i in range(3):
+		await tap(m._rows["tuz"]["sell"].get_global_rect().get_center())
+	check(TradeModel.qty(d, "tuz") == 0 and int(d["currencies"]["gold"]) > before, "tuz Nehir Boyu'nda satıldı")
+	check(int(gs().stats().get("trade_profit", 0)) > 0, "kâr istatistiğe yazıldı (%d)" % int(gs().stats().get("trade_profit", 0)))
+	await shot("t2_pazar_nehir")
+	# Yolculuk: 2 sandık bulundu, 1 çarpma
+	gs().last_result = {"level_index": 20, "won": true}
+	gs().record_journey({"gold": 4, "bonuses": 2, "hits": 1, "rare": 2, "completed": true})
+	var lr: Dictionary = gs().last_result
+	check(lr["cargo_found"].size() == 2 and lr["cargo_lost"].size() == 1, "yolculukta 2 yük bulundu, 1 düştü")
+	check(TradeModel.qty(d, "cay") == 1, "net 1 çay kaldı")
+	change_scene_to_file("res://scenes/result_screen.tscn")
+	await wait_scene("ResultScreen")
+	await frames(3)
+	check(find_button(t("MARKET_TITLE")) != null, "sonuç ekranında pazar düğmesi")
+	await shot("t3_sonuc_yuk")
 
 
 func SceneRouter_goto(method: String) -> void:

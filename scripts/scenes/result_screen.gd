@@ -46,6 +46,12 @@ func _ready() -> void:
 			lines.append(tr("RESULT_ITEM") % tr("ITEM_" + str(it["item"]).to_upper()))
 			if not str(it["set_complete"]).is_empty():
 				lines.append(tr("RESULT_SET") % [tr("SET_" + str(it["set_complete"]).to_upper()), Collection.SET_BONUS])
+		if int(r.get("arrived_region", -1)) >= 0:
+			lines.append(tr("RESULT_ARRIVED") % tr(Regions.LIST[int(r["arrived_region"])]["key"]))
+		for g in r.get("cargo_found", []):
+			lines.append(tr("RESULT_CARGO_FOUND") % tr("GOOD_" + str(g).to_upper()))
+		for g in r.get("cargo_lost", []):
+			lines.append(tr("RESULT_CARGO_LOST") % tr("GOOD_" + str(g).to_upper()))
 		for id in r.get("achievements", []):
 			lines.append(tr("RESULT_ACHIEVEMENT") % tr("ACH_" + str(id).to_upper()))
 		lines.append(tr("GOLD_TOTAL") % int(GameState.data["currencies"].get("gold", 0)))
@@ -107,7 +113,12 @@ func _ready() -> void:
 			box.add_child(UiKit.label(tr("ALL_DONE"), 52, UiKit.ACCENT))
 	if won:
 		var town_text := tr("TOWN") + ("  !" if TownModel.any_upgrade_available(GameState.data) else "")
-		box.add_child(UiKit.button(town_text, SceneRouter.goto_town, 130, "gold"))
+		var town_row := HBoxContainer.new()
+		town_row.add_theme_constant_override("separation", 14)
+		town_row.add_child(UiKit.button(town_text, SceneRouter.goto_town, 130, "gold"))
+		if TownModel.level_of(GameState.data, "pazar") > 0:
+			town_row.add_child(UiKit.button(tr("MARKET_TITLE"), SceneRouter.goto_market, 130, "gold"))
+		box.add_child(town_row)
 		if OnlineService.available() and not in_race:
 			_challenge_btn = UiKit.button(tr("RACE_CHALLENGE"), _on_challenge.bind(idx, int(r.get("moves_used", 0)),
 					int(r.get("stars", 0))), 116, "secondary")

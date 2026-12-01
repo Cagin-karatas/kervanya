@@ -33,6 +33,7 @@ func _initialize() -> void:
 		"test_town_model",
 		"test_fixed_tiles",
 		"test_online_logic",
+		"test_trade",
 		"test_junction",
 		"test_bridge",
 		"test_dune_oasis",
@@ -735,6 +736,66 @@ func test_online_logic() -> void:
 	check(svc.offline, "test/araç betiğinde OnlineService çevrim dışı")
 	check(svc.url.begins_with("https://") and svc.key.begins_with("sb_publishable_"), "ayar dosyası okunuyor")
 	svc.free()
+
+
+func test_trade() -> void:
+	var T := TradeModel
+	check(T.goods().size() == 6 and T.cfg()["demand"].size() == Regions.LIST.size(), "6 mal, her bölgenin talep listesi var")
+	for g in T.goods():
+		check(Art.tex(str(g["icon"])) != null, "%s simgesi var" % g["id"])
+		check(not T.demanded_in(g["id"]).is_empty(), "%s bir yerde aranıyor" % g["id"])
+		check(not (g["id"] in T.demands(int(g["region"]))), "%s kendi bölgesinde aranmıyor" % g["id"])
+		check(TranslationServer.translate("GOOD_" + str(g["id"]).to_upper()) != "GOOD_" + str(g["id"]).to_upper(), "%s çevirisi" % g["id"])
+	# İlk iki bölge arasında kârlı bir döngü var (erken oyunda ticaret anlamlı)
+	var day := "2026-12-01"
+	check(T.role("tuz", 0) == "produce" and T.role("tuz", 1) == "demand", "tuz: Taş Vadi üretir, Nehir Boyu arar")
+	var profit_days := 0
+	for k in range(30):
+		var dd := "2026-12-%02d" % (k % 28 + 1)
+		if T.sell_price("tuz", 1, dd, 1) > T.buy_price("tuz", 0, dd):
+			profit_days += 1
+	check(profit_days == 30, "tuz Taş Vadi'den alınıp Nehir Boyu'nda her gün kârla satılır")
+	check(T.buy_price("tuz", 0, day) == T.buy_price("tuz", 0, day), "fiyat aynı gün aynı")
+	var w_seen := {}
+	for k in range(1, 29):
+		w_seen[T.buy_price("ipek", 4, "2026-12-%02d" % k)] = true
+	check(w_seen.size() >= 4, "fiyatlar günden güne değişir (%d farklı)" % w_seen.size())
+	for k in range(1, 29):
+		var w := T.wave("baharat", 2, "2026-11-%02d" % k)
+		check(absf(w) <= 0.2001, "dalga ±%%20 içinde")
+	check(T.sell_price("ipek", 4, day, 3) >= T.sell_price("ipek", 4, day, 1), "Pazar 3'te satış kesintisi az")
+	check(T.sell_price("ipek", 4, day, 1) < T.buy_price("ipek", 4, day), "aynı pazarda al-sat zarar (kesinti)")
+	check(not T.sold_here("cay", 0) and T.sold_here("tuz", 0), "aranan mal burada satılmaz")
+	# Alım/satım kuralları
+	var save := {"currencies": {"gold": 100}, "building_levels": {}}
+	check(T.buy_block(save, "tuz", 0, day, 0) == "no_market", "Pazar kurulmadan ticaret yok")
+	save["building_levels"]["pazar"] = 1
+	check(T.capacity(save) == 6, "ahırsız kapasite 6")
+	check(T.buy_block(save, "baharat", 0, day, 0) == "locked", "Kum Denizi'ne varmadan baharat kilitli")
+	check(T.buy_block(save, "cay", 0, day, 1) == "not_sold", "çay Taş Vadi'de satılmaz (aranıyor)")
+	var p0 := T.buy_price("tuz", 0, day)
+	check(T.buy(save, "tuz", 0, day, 0, 3) and T.qty(save, "tuz") == 3 and int(save["currencies"]["gold"]) == 100 - 3 * p0, "3 tuz alındı")
+	check(is_equal_approx(T.avg_cost(save, "tuz"), float(p0)), "ortalama alış")
+	check(T.load_total(save) == 3 and T.free_space(save) == 3, "yük 3/6")
+	check(not T.buy(save, "tuz", 0, day, 0, 4), "kapasite aşılmaz")
+	save["currencies"]["gold"] = 0
+	check(T.buy_block(save, "tuz", 0, day, 0) == "no_gold", "altın yetmezse alınmaz")
+	var sp := T.sell_price("tuz", 1, day, 1)
+	var r := T.sell(save, "tuz", 1, day, 2)
+	check(r["ok"] and r["revenue"] == 2 * sp and r["profit"] == 2 * sp - 2 * p0, "satış: gelir ve kâr (%s)" % [r])
+	check(T.qty(save, "tuz") == 1 and int(save["currencies"]["gold"]) == 2 * sp, "satıştan sonra yük ve altın")
+	check(not T.sell(save, "tuz", 1, day, 5)["ok"], "eldekinden fazla satılmaz")
+	check(T.sell(save, "tuz", 1, day, 1)["ok"] and not save["cargo"].has("tuz"), "son birim satılınca kayıt silinir")
+	# Ahır kapasitesi, yolculukta bulunan ve düşen yük
+	save["building_levels"]["ahir"] = 3
+	check(T.capacity(save) == 16, "Ahır 3: kapasite 16")
+	check(T.add_found(save, 1, 1) == "cay" and T.qty(save, "cay") == 1, "Nehir Boyu yolculuğunda çay bulundu")
+	check(T.avg_cost(save, "cay") == 0.0, "bulunan yük bedava")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	check(T.lose_one(save, rng) == "cay" and T.load_total(save) == 0, "çarpmada yük düştü")
+	check(T.lose_one(save, rng) == "", "yük yokken düşen yok")
+	check(T.best_market("tuz", 5) == 1 and T.best_market("cini", 2) == -1, "en iyi pazar açık bölgelerden")
 
 
 func test_junction() -> void:

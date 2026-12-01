@@ -1,0 +1,82 @@
+{
+  "comment": "İpek Yolu ticareti. Her bölge bir malı üretir (ucuz), iki malı talep eder (pahalı). Fiyat = taban × bölge çarpanı × günlük dalga. region: Regions.LIST sırası.",
+  "goods": [
+    {
+      "id": "tuz",
+      "base": 8,
+      "region": 0,
+      "icon": "collection/salt.png"
+    },
+    {
+      "id": "cay",
+      "base": 12,
+      "region": 1,
+      "icon": "collection/tea.png"
+    },
+    {
+      "id": "baharat",
+      "base": 16,
+      "region": 2,
+      "icon": "collection/spice.png"
+    },
+    {
+      "id": "hurma",
+      "base": 10,
+      "region": 3,
+      "icon": "trade/hurma.png"
+    },
+    {
+      "id": "ipek",
+      "base": 24,
+      "region": 4,
+      "icon": "collection/silk.png"
+    },
+    {
+      "id": "cini",
+      "base": 20,
+      "region": 5,
+      "icon": "collection/tile.png"
+    }
+  ],
+  "demand": [
+    [
+      "cay",
+      "ipek"
+    ],
+    [
+      "tuz",
+      "baharat"
+    ],
+    [
+      "hurma",
+      "cay"
+    ],
+    [
+      "baharat",
+      "cini"
+    ],
+    [
+      "tuz",
+      "hurma"
+    ],
+    [
+      "ipek",
+      "baharat"
+    ]
+  ],
+  "produce_mult": 0.7,
+  "demand_mult": 1.6,
+  "wave": 0.2,
+  "sell_spread": [
+    0.88,
+    0.88,
+    0.88,
+    0.94
+  ],
+  "capacity": [
+    6,
+    9,
+    12,
+    16
+  ]
+}

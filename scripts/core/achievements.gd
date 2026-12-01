@@ -22,6 +22,8 @@ const LIST := [
 	{"id": "streak_7", "stat": "daily_streak_max", "target": 7, "reward": 100},
 	{"id": "builder_5", "stat": "upgrades", "target": 5, "reward": 50},
 	{"id": "collector_set", "stat": "sets_complete", "target": 1, "reward": 60},
+	{"id": "trader_sales", "stat": "trade_sales", "target": 20, "reward": 50},
+	{"id": "trader_profit", "stat": "trade_profit", "target": 300, "reward": 100},
 ]
 
 

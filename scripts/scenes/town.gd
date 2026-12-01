@@ -7,6 +7,7 @@ const NAME_KEYS := TownScene.NAME_KEYS
 var scene: TownScene
 var selected := ""
 var upgrade_button: Button
+var market_button: Button
 var _gold_pill: PanelContainer
 var _goods_pill: PanelContainer
 var _town_label: Label
@@ -85,6 +86,8 @@ func _make_card() -> Control:
 	col.add_child(_reason)
 	upgrade_button = UiKit.button("", func() -> void: _on_upgrade(selected), 104)
 	col.add_child(upgrade_button)
+	market_button = UiKit.button(tr("MARKET_GO"), SceneRouter.goto_market, 96, "gold")
+	col.add_child(market_button)
 	return panel
 
 
@@ -168,6 +171,7 @@ func _refresh() -> void:
 	upgrade_button.text = tr("BUILD") if lv == 0 else tr("UPGRADE")
 	upgrade_button.disabled = reason != ""
 	upgrade_button.visible = reason != "max"
+	market_button.visible = id == "pazar" and lv > 0
 
 
 func _on_upgrade(id: String) -> void:

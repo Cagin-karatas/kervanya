@@ -282,6 +282,10 @@ func record_win(index: int, moves_used: int, undos: int = 0, info: Dictionary = 
 	_add_currency("gold", gold)
 	level_stars[key] = maxi(previous, stars)
 	data["last_completed_level"] = maxi(int(data["last_completed_level"]), index + 1)
+	# Kervan bu bölümün bölgesine varır (pazar fiyatları buna göre).
+	var region := Regions.index_of(index)
+	var arrived := region != caravan_region()
+	data["caravan_region"] = region
 	_fail_counts[index] = 0
 	quest_event("win")
 	if stars == 3:
@@ -299,6 +303,7 @@ func record_win(index: int, moves_used: int, undos: int = 0, info: Dictionary = 
 		"level_index": index, "won": true, "stars": stars,
 		"moves_used": moves_used, "move_limit": l.move_limit, "gold_puzzle": gold,
 		"gold_bonus_pct": bonus_pct, "achievements": fresh,
+		"arrived_region": region if arrived else -1,
 	}
 
 
@@ -312,12 +317,64 @@ func record_journey(r: Dictionary) -> void:
 		stat_add("perfect_journeys")
 	stat_max("camels_max", int(r.get("camels", 0)))
 	var items := _collect_items(int(r.get("rare", 0)), int(last_result.get("level_index", 0)))
+	# Ticaret yükü: bulunan mal sandıkları yüke eklenir; her çarpmada yükten bir birim düşer.
+	var found: Array = []
+	var lost: Array = []
+	if TownModel.level_of(data, "pazar") > 0:
+		for i in range(int(r.get("rare", 0))):
+			var g := TradeModel.add_found(data, caravan_region(), max_region())
+			if g != "":
+				found.append(g)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(str(Time.get_ticks_usec()))
+		for i in range(int(r.get("hits", 0))):
+			var g2 := TradeModel.lose_one(data, rng)
+			if g2 != "":
+				lost.append(g2)
+	last_result["cargo_found"] = found
+	last_result["cargo_lost"] = lost
 	var fresh := check_achievements()
 	SaveManager.save_data(data)
 	last_result["journey"] = r
 	last_result["items"] = items
 	var all: Array = last_result.get("achievements", [])
 	last_result["achievements"] = all + fresh
+
+
+# ---------------------------------------------------------------- ticaret
+
+## Kervanın bulunduğu bölge (son kazanılan bölümün bölgesi).
+func caravan_region() -> int:
+	return clampi(int(data.get("caravan_region", 0)), 0, Regions.LIST.size() - 1)
+
+
+## Oyuncunun ulaştığı en ileri bölge (sıradaki bölümün bölgesi).
+func max_region() -> int:
+	return Regions.index_of(mini(int(data.get("last_completed_level", 0)), level_count() - 1))
+
+
+func buy_good(id: String, n := 1) -> bool:
+	if not TradeModel.buy(data, id, caravan_region(), today(), max_region(), n):
+		return false
+	stat_add("trade_buys", n)
+	SaveManager.save_data(data)
+	AnalyticsService.track("trade_buy", {"good": id, "qty": n, "region": caravan_region()})
+	return true
+
+
+## Satar; kazanç (kâr) istatistiğe ve görev/başarımlara yansır. {ok, revenue, profit}
+func sell_good(id: String, n := 1) -> Dictionary:
+	var r := TradeModel.sell(data, id, caravan_region(), today(), n)
+	if not r["ok"]:
+		return r
+	stat_add("trade_sales", n)
+	if int(r["profit"]) > 0:
+		stat_add("trade_profit", int(r["profit"]))
+	quest_event("earn_gold", int(r["revenue"]))
+	check_achievements()
+	SaveManager.save_data(data)
+	AnalyticsService.track("trade_sell", {"good": id, "qty": n, "region": caravan_region(), "profit": int(r["profit"])})
+	return r
 
 
 func upgrade_building(id: String) -> bool:

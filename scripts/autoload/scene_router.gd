@@ -58,6 +58,10 @@ func goto_leaderboard() -> void:
 	_change("res://scenes/leaderboard.tscn")
 
 
+func goto_market() -> void:
+	_change("res://scenes/market.tscn")
+
+
 func goto_race() -> void:
 	_change("res://scenes/race.tscn")
 

@@ -636,8 +636,22 @@ def textures():
     _texture("journey/ground.png", 512, (234, 214, 172), (214, 186, 140), 3, 5, 40, (204, 176, 132), tufts=6)
 
 
+# ---------------------------------------------------------------- ticaret malları
+def trade():
+    dates = "".join(f'<ellipse cx="{x}" cy="{y}" rx="22" ry="34" transform="rotate({r} {x} {y})" fill="{c}" {S(5)}/>'
+                    f'<path d="M{x-8} {y-18} q 6 -8, 14 -6" stroke="#e0a070" stroke-width="5" fill="none"/>'
+                    for x, y, r, c in [(96, 150, -25, "#7a3a1a"), (128, 140, 0, "#8a4422"), (160, 150, 25, "#6e3318"),
+                                       (112, 176, -10, "#8a4422"), (146, 178, 12, "#7a3a1a")])
+    render(shadow(128, 214, 92, 16)
+           + f'<path d="M36 170 C 36 214, 220 214, 220 170 C 200 190, 56 190, 36 170z" fill="#a8693a" {S()}/>'
+           + f'<ellipse cx="128" cy="170" rx="92" ry="24" fill="#c98d55" {S()}/>'
+           + dates
+           + f'<path d="M150 112 c 10 -30, 30 -40, 46 -40 c -6 18, -24 34, -46 40z" fill="#4caf7a" {S(4)}/>',
+           "trade/hurma.png", 256)
+
+
 if __name__ == "__main__":
-    groups = {"items": items, "camels": camels, "textures": textures, "props": props, "backgrounds": backgrounds, "ui": ui_parts, "icons": icons}
+    groups = {"items": items, "camels": camels, "textures": textures, "props": props, "backgrounds": backgrounds, "ui": ui_parts, "icons": icons, "trade": trade}
     try:
         groups.update({"buildings": buildings})
     except NameError:

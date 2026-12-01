@@ -229,3 +229,38 @@ SEC_ONLINE,Online,Çevrim içi
 PLAYER_NAME,Name in rankings,Sıralamadaki adın
 CLOUD_SAVE,Cloud backup,Bulut yedeği
 CLOUD_BACKUP_NOW,Back up now,Şimdi yedekle
+ACH_TRADER_SALES,Peddler,Seyyar satıcı
+ACH_TRADER_SALES_DESC,Sell %d goods at markets,Pazarlarda %d mal sat
+ACH_TRADER_PROFIT,Silk Road merchant,İpek Yolu tüccarı
+ACH_TRADER_PROFIT_DESC,Make %d gold profit from trade,Ticaretten %d altın kâr et
+MARKET_TITLE,Market,Pazar
+MARKET_GO,Go to the market,Pazara git
+MARKET_HERE,Caravan in %s,Kervan: %s
+MARKET_CHEAP,Cheap here: %s,Burada ucuz: %s
+MARKET_WANTED,In demand here: %s,Burada aranan: %s
+MARKET_HELP,"Buy cheap, sell where it's wanted. Win a level in another region to move your caravan.","Ucuza al, arandığı yerde sat. Kervanı taşımak için başka bölgede bölüm kazan."
+MARKET_NEED_PAZAR,Build the Market in town to start trading.,Ticarete başlamak için kasabada Pazar'ı kur.
+MARKET_LOCKED_GOOD,Opens when you reach %s,%s bölgesine ulaşınca açılır
+MARKET_TAG_CHEAP,cheap,ucuz
+MARKET_TAG_WANTED,wanted,aranıyor
+MARKET_STOCK,You carry: %d,Sende: %d
+MARKET_STOCK_AVG,"You carry: %d (avg. paid %d)","Sende: %d (ort. alış %d)"
+MARKET_PRICES,"Buy %d · Sell %d","Alış %d · Satış %d"
+MARKET_ONLY_SELL,"Not sold here · Sell %d","Burada satılmıyor · Satış %d"
+MARKET_BEST,Best market: %s,En iyi pazar: %s
+MARKET_LEDGER,Price book: %s,Fiyat defteri: %s
+MARKET_BUY,Buy,Al
+MARKET_SELL,Sell,Sat
+MARKET_BOUGHT,%s loaded onto the caravan.,%s kervana yüklendi.
+MARKET_SOLD,Sold for %d gold.,%d altına satıldı.
+MARKET_SOLD_PROFIT,"Sold for %d gold (profit %d).","%d altına satıldı (kâr %d)."
+RESULT_ARRIVED,Caravan arrived in %s,Kervan %s bölgesine vardı
+RESULT_CARGO_FOUND,Found cargo: %s,Yük bulundu: %s
+RESULT_CARGO_LOST,Cargo lost in a crash: %s,Çarpmada yük düştü: %s
+GOOD_TUZ,Salt,Tuz
+GOOD_CAY,Tea,Çay
+GOOD_BAHARAT,Spice,Baharat
+GOOD_HURMA,Dates,Hurma
+GOOD_IPEK,Silk,İpek
+GOOD_CINI,Tiles,Çini
+MARKET_MORE_GOODS,"%d more goods open in new regions: %s","Yeni bölgelerde %d mal daha açılacak: %s"
