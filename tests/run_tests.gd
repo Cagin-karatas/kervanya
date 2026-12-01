@@ -35,6 +35,7 @@ func _initialize() -> void:
 		"test_online_logic",
 		"test_trade",
 		"test_contracts",
+		"test_production",
 		"test_junction",
 		"test_bridge",
 		"test_dune_oasis",
@@ -846,6 +847,55 @@ func test_contracts() -> void:
 	check(lm.rotate_count == 1, "döndürme sayıldı")
 	lm.undo()
 	check(lm.rotate_count == 0, "geri alınca döndürme sayısı düştü")
+
+
+func test_production() -> void:
+	var P := Production
+	var save := {"currencies": {"gold": 0, "caravan_seal": 0}, "building_levels": {}, "last_completed_level": 5}
+	check(not P.grant_starter(save) and P.count(save, "pickaxe") == 0, "bölüm 12'den önce hediye yok")
+	save["last_completed_level"] = 12
+	check(P.grant_starter(save) and P.count(save, "pickaxe") == 1 and P.count(save, "compass") == 1, "ilk hediye: her türden 1")
+	check(not P.grant_starter(save) and P.count(save, "pickaxe") == 1, "hediye bir kez")
+	var t0 := 1_000_000
+	P.ensure_started(save, "atolye", t0)
+	check(P.ready(save, "atolye", t0 + 99999) == 0, "kurulmamış bina üretmez")
+	save["building_levels"]["atolye"] = 1
+	P.ensure_started(save, "atolye", t0)
+	check(P.ready(save, "atolye", t0 + 8 * 3600 - 1) == 0 and P.ready(save, "atolye", t0 + 8 * 3600) == 1, "Atölye 1: 8 saatte 1 kazma")
+	check(P.seconds_to_next(save, "atolye", t0 + 3600) == 7 * 3600, "sonraki üretime kalan süre")
+	check(P.ready(save, "atolye", t0 + 100 * 3600) == 2, "depo 2'de durur")
+	check(P.collect(save, "atolye", t0 + 100 * 3600) == 2 and P.count(save, "pickaxe") == 3, "2 kazma toplandı")
+	check(P.ready(save, "atolye", t0 + 100 * 3600 + 10) == 0, "depo dolu toplanınca sayaç sıfırdan başlar")
+	# Kısmi toplama: artan süre korunur
+	P.ensure_started(save, "cesme", t0)
+	save["building_levels"]["cesme"] = 3
+	P.ensure_started(save, "cesme", t0)
+	check(P.collect(save, "cesme", t0 + 9 * 3600) == 2, "Çeşme 3: 4 saatte bir, 9 saatte 2")
+	check(P.seconds_to_next(save, "cesme", t0 + 9 * 3600) == 3 * 3600, "kalan 1 saat korunur, sonraki 3 saat")
+	# Mühür takası
+	check(not P.trade_seals(save, "compass"), "Han yokken takas yok")
+	save["building_levels"]["han"] = 1
+	check(not P.trade_seals(save, "compass"), "mühür yetmezse takas yok")
+	save["currencies"]["caravan_seal"] = 7
+	check(P.trade_seals(save, "compass") and P.count(save, "compass") == 2 and int(save["currencies"]["caravan_seal"]) == 4, "3 mühür → 1 pusula")
+	check(not P.trade_seals(save, "x"), "bilinmeyen tür takas edilmez")
+	check(P.use(save, "compass") and P.count(save, "compass") == 1, "pusula kullanıldı")
+	save["boosters"]["waterskin"] = 0
+	check(not P.use(save, "waterskin"), "kalmayan kullanılamaz")
+	for k in P.KINDS:
+		check(Art.tex(P.ICONS[k]) != null, "%s simgesi" % k)
+	# Kazma: kaya kırılır, baştan başlamada açık kalır
+	var lv: LevelData = null
+	for l in all_levels():
+		if not l.blocked_cells.is_empty():
+			lv = l
+			break
+	var m := BoardModel.new(lv)
+	var rock: Vector2i = lv.blocked_cells[0]
+	check(m.remove_blocked(rock) and not m.is_blocked(rock) and m.moves_used == 0, "kaya kırıldı, hamle yemedi")
+	m.reset()
+	check(not m.is_blocked(rock), "baştan başlayınca kırılan kaya geri gelmez")
+	check(not m.remove_blocked(Vector2i(-5, -5)), "kaya olmayan kare kırılmaz")
 
 
 func test_junction() -> void:

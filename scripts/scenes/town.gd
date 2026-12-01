@@ -8,6 +8,10 @@ var scene: TownScene
 var selected := ""
 var upgrade_button: Button
 var market_button: Button
+var collect_button: Button
+var _prod: Label
+var _trade_row: HBoxContainer
+var _trade_buttons: Dictionary = {}
 var _gold_pill: PanelContainer
 var _goods_pill: PanelContainer
 var _town_label: Label
@@ -48,6 +52,7 @@ func _ready() -> void:
 		ids.append(b["id"])
 	scene.setup(ids)
 	scene.building_pressed.connect(select)
+	GameState.tick_production()
 
 	box.add_child(_make_card())
 	# İlk seçim: geliştirilebilir bir bina varsa o, yoksa kervansaray
@@ -88,6 +93,24 @@ func _make_card() -> Control:
 	col.add_child(upgrade_button)
 	market_button = UiKit.button(tr("MARKET_GO"), SceneRouter.goto_market, 96, "gold")
 	col.add_child(market_button)
+	# Üretim: ne üretiyor, kaç hazır, sonraki ne zaman; topla düğmesi
+	_prod = UiKit.label("", 28, Color("#2f7a52"), HORIZONTAL_ALIGNMENT_LEFT)
+	col.add_child(_prod)
+	collect_button = UiKit.button("", func() -> void: _on_collect(selected), 96, "gold")
+	col.add_child(collect_button)
+	# Han: 3 mühür → 1 güçlendirme takası
+	_trade_row = HBoxContainer.new()
+	_trade_row.add_theme_constant_override("separation", 8)
+	for k in Production.KINDS:
+		var tb := UiKit.button("", _on_trade_seals.bind(k), 92, "secondary")
+		tb.icon = Art.tex(Production.ICONS[k])
+		tb.expand_icon = true
+		tb.add_theme_constant_override("icon_max_width", 52)
+		tb.add_theme_font_size_override("font_size", 28)
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_trade_row.add_child(tb)
+		_trade_buttons[k] = tb
+	col.add_child(_trade_row)
 	return panel
 
 
@@ -145,7 +168,9 @@ func _refresh() -> void:
 		var id: String = b["id"]
 		var reason := TownModel.block_reason(d, id)
 		status[id] = {"level": TownModel.level_of(d, id), "locked": reason == "locked",
-				"ready": reason == "", "unlock": int(b["unlock_level"])}
+				"ready": reason == "", "unlock": int(b["unlock_level"]),
+				"produced": Production.ready(d, id, GameState.now_unix()) if Production.PRODUCERS.has(id) else 0,
+				"produce_icon": Production.ICONS.get(Production.PRODUCERS.get(id, ""), "")}
 	scene.refresh(status)
 	if selected.is_empty():
 		return
@@ -172,6 +197,44 @@ func _refresh() -> void:
 	upgrade_button.disabled = reason != ""
 	upgrade_button.visible = reason != "max"
 	market_button.visible = id == "pazar" and lv > 0
+	# Üretim satırı
+	var now := GameState.now_unix()
+	if Production.PRODUCERS.has(id) and lv > 0:
+		var kind: String = Production.PRODUCERS[id]
+		var rd := Production.ready(d, id, now)
+		var nxt := Production.seconds_to_next(d, id, now)
+		_prod.text = tr("PROD_LINE") % [tr("BOOST_" + kind.to_upper()), rd, Production.storage(d, id)] \
+				+ ("" if nxt <= 0 else "  ·  " + tr("PROD_NEXT") % Production.format_time(nxt))
+		_prod.visible = true
+		collect_button.visible = true
+		collect_button.disabled = rd <= 0
+		collect_button.text = tr("PROD_COLLECT") % rd
+	else:
+		_prod.text = tr("PROD_WILL") % tr("BOOST_" + str(Production.PRODUCERS[id]).to_upper()) if Production.PRODUCERS.has(id) else ""
+		_prod.visible = _prod.text != ""
+		collect_button.visible = false
+	_trade_row.visible = id == "han" and lv > 0
+	for k in _trade_buttons:
+		var tb: Button = _trade_buttons[k]
+		tb.text = tr("SEAL_TRADE") % Production.SEAL_PRICE
+		tb.disabled = GameState.seals() < Production.SEAL_PRICE
+
+
+func _on_collect(id: String) -> void:
+	var n := GameState.collect_production(id)
+	if n > 0:
+		AudioManager.play_sfx("journey_rare")
+		var icon := scene.icon_for(id)
+		if icon != null:
+			icon.pulse = 1.0
+			create_tween().tween_property(icon, "pulse", 0.0, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	_refresh()
+
+
+func _on_trade_seals(kind: String) -> void:
+	if GameState.trade_seals_for(kind):
+		AudioManager.play_sfx("journey_rare")
+	_refresh()
 
 
 func _on_upgrade(id: String) -> void:

@@ -159,6 +159,16 @@ func _draw() -> void:
 			var pulse := 0.5 + 0.5 * sin(t * 4.0)
 			_ring(foot, r.size.x * 0.46, r.size.x * 0.15, Color(1.0, 0.85, 0.4, 0.6 + 0.4 * pulse), 5.0)
 		var st: Dictionary = _status.get(id, {})
+		if int(st.get("produced", 0)) > 0:
+			# Toplanmayı bekleyen üretim: sol üstte güçlendirme simgeli balon
+			var bob2 := 0.0 if UiKit.reduce_motion() else sin(t * 3.0 + r.position.y) * 5.0
+			var pp := Vector2(r.position.x + r.size.x * 0.16, r.position.y + r.size.y * 0.14 + bob2)
+			draw_circle(pp + Vector2(2, 3), 30, Color(0, 0, 0, 0.3))
+			draw_circle(pp, 30, Color("#3a2318"))
+			draw_circle(pp, 25, Color("#fff6e6"))
+			var it := Art.tex(str(st.get("produce_icon", "")))
+			if it != null:
+				Art.draw_fit(self, it, Rect2(pp - Vector2(22, 22), Vector2(44, 44)))
 		if st.get("ready", false):
 			# Geliştirilebilir: zıplayan "!" balonu
 			var bob := 0.0 if UiKit.reduce_motion() else sin(t * 3.0 + r.position.x) * 6.0

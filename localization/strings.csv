@@ -278,3 +278,17 @@ ACH_CONTRACTS_10,Sworn trader,Yeminli tüccar
 ACH_CONTRACTS_10_DESC,Fulfil %d contracts,%d sözleşme tamamla
 ACH_CONTRACTS_50,Guild master,Lonca ustası
 ACH_CONTRACTS_50_DESC,Fulfil %d contracts,%d sözleşme tamamla
+BOOST_PICKAXE,Pickaxe,Kazma
+BOOST_WATERSKIN,Water skin,Su tulumu
+BOOST_COMPASS,Compass,Pusula
+BOOST_PICKAXE_HELP,Tap a rock to break it.,Kırmak için bir kayaya dokun.
+BOOST_PICKAXE_DONE,The rock is gone!,Kaya kırıldı!
+BOOST_WATERSKIN_DONE,+%d moves!,+%d hamle!
+BOOST_COMPASS_DONE,The compass shows the way.,Pusula yolu gösteriyor.
+BOOST_NONE,"None left. Collect more in town (Workshop, Fountain, Inn).","Kalmadı. Kasabada topla (Atölye, Çeşme, Han)."
+PROD_LINE,"Produces %s · %d/%d ready","Üretim: %s · %d/%d hazır"
+PROD_NEXT,next in %s,sonraki %s
+PROD_WILL,Will produce: %s,Üretecek: %s
+PROD_COLLECT,Collect (%d),Topla (%d)
+SEAL_TRADE,%d seals,%d mühür
+BOOSTERS_GIFT,"New: boosters! Use them on the board; your town makes more.","Yeni: güçlendirmeler! Tahtada kullan; kasaban yenilerini üretir."

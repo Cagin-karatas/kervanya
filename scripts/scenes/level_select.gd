@@ -69,7 +69,11 @@ func _ready() -> void:
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 10)
 	box.add_child(grid)
-	var town_text := tr("TOWN") + ("  !" if TownModel.any_upgrade_available(GameState.data) else "")
+	GameState.tick_production()
+	var produced := false
+	for b in Production.PRODUCERS:
+		produced = produced or Production.ready(GameState.data, b, GameState.now_unix()) > 0
+	var town_text := tr("TOWN") + ("  !" if TownModel.any_upgrade_available(GameState.data) or produced else "")
 	grid.add_child(UiKit.tile(town_text, "ui/ic_town.png", SceneRouter.goto_town, "primary"))
 	if GameState.quests_enabled():
 		var st := GameState.quests()

@@ -8,6 +8,10 @@ signal board_changed
 signal rejected(reason: String)
 signal picked
 signal route_done
+signal rock_tapped(cell: Vector2i)
+
+## Kazma güçlendirmesi seçiliyken bir sonraki dokunuş kayayı hedefler.
+var pick_rock := false
 
 const POP_MS := 260
 const DUST_MS := 420
@@ -159,6 +163,11 @@ func _on_press(pos: Vector2) -> void:
 	cancel_interaction()
 	if model.is_finished():
 		return
+	if pick_rock:
+		pick_rock = false
+		rock_tapped.emit(cell_at(pos))
+		queue_redraw()
+		return
 	var t := tray_type_at(pos)
 	if t != -1:
 		if model.tray_count(t) <= 0:
@@ -307,6 +316,11 @@ func _draw() -> void:
 				_draw_chip(cell_rect(c), "%d" % LevelData.DUNE_COST, Color("#b9852a"))
 			if model.is_blocked(c):
 				_draw_blocked(cell_rect(c))
+				if pick_rock:
+					# Kazma hedefi: kayaların etrafında nabız gibi atan halka
+					var pr := cell_rect(c)
+					var k := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 160.0)
+					draw_arc(pr.get_center(), pr.size.x * (0.42 + 0.05 * k), 0.0, TAU, 40, Color(1.0, 0.8, 0.3, 0.6 + 0.4 * k), 5.0, true)
 
 	if show_hint:
 		for h in hint:
@@ -650,7 +664,7 @@ func play_drag_hint(cycles: int = 2) -> void:
 
 func _process(_delta: float) -> void:
 	if model != null and (_drag_hint_active() or _rotate_hint_cell().x >= 0 or not model.level.river_cells.is_empty()
-			or not _pops.is_empty() or not _dust.is_empty() or _route_t0 >= 0 or _advice_active()):
+			or not _pops.is_empty() or not _dust.is_empty() or _route_t0 >= 0 or _advice_active() or pick_rock):
 		queue_redraw()
 
 

@@ -59,6 +59,8 @@ func _main() -> void:
 			await run_online()
 		"trade":
 			await run_trade()
+		"boost":
+			await run_boost()
 		"demo":
 			await run_demo()
 	print("\nSONUÇ [%s] %d geçti, %d başarısız" % [mode, passed, failed])
@@ -783,6 +785,59 @@ func run_trade() -> void:
 	await frames(3)
 	check(find_button(t("MARKET_TITLE")) != null, "sonuç ekranında pazar düğmesi")
 	await shot("t3_sonuc_yuk")
+
+
+## Güçlendirmeler: hediye, kazma ile kaya kırma, su tulumu, pusula; kasabada üretimi toplama ve mühür takası.
+func run_boost() -> void:
+	var d: Dictionary = gs().data
+	d["last_completed_level"] = 14
+	d.erase("boosters")
+	d.erase("boosters_gift")
+	d["building_levels"] = {"kervansaray": 2, "atolye": 1, "han": 1}
+	d["currencies"]["caravan_seal"] = 3
+	# Kayalı bir bölüm seç
+	var idx := 4
+	for i in range(4, 14):
+		if not gs().levels[i].blocked_cells.is_empty():
+			idx = i
+			break
+	gs().current_level_index = idx
+	change_scene_to_file("res://scenes/puzzle_board.tscn")
+	await wait_scene("PuzzleBoard")
+	await frames(3)
+	var b: Node = current_scene
+	check(b.booster_buttons.size() == 3 and b.info_label.text == t("BOOSTERS_GIFT"), "güçlendirme çubuğu ve hediye mesajı")
+	check(Production.count(d, "pickaxe") == 1, "hediye kazma")
+	await shot("b1_guclendirme")
+	var rock: Vector2i = b.level.blocked_cells[0]
+	await tap(b.booster_buttons["pickaxe"].get_global_rect().get_center())
+	check(b.canvas.pick_rock, "kazma seçildi, kaya bekleniyor")
+	await tap(b.canvas.get_global_transform() * b.canvas.cell_rect(rock).get_center())
+	await frames(2)
+	check(not b.model.is_blocked(rock) and Production.count(d, "pickaxe") == 0, "dokunulan kaya kırıldı")
+	var left: int = b.model.moves_left()
+	await tap(b.booster_buttons["waterskin"].get_global_rect().get_center())
+	check(b.model.moves_left() == left + Production.WATER_MOVES, "su tulumu +3 hamle")
+	await tap(b.booster_buttons["compass"].get_global_rect().get_center())
+	check(b.info_label.text == t("BOOST_COMPASS_DONE") and Production.count(d, "compass") == 0, "pusula ipucu gösterdi")
+	await tap(b.booster_buttons["compass"].get_global_rect().get_center())
+	check(b.info_label.text == t("BOOST_NONE"), "kalmayınca uyarı")
+	await shot("b2_kaya_kirildi")
+	# Kasaba: Atölye üretimi (saati ileri al) ve Han'da mühür takası
+	d["production"] = {"atolye": {"since": gs().now_unix() - 20 * 3600}}
+	change_scene_to_file("res://scenes/town.tscn")
+	await wait_scene("Town")
+	await frames(3)
+	var town: Node = current_scene
+	await tap(town.scene.button_for("atolye").get_global_rect().get_center())
+	check(town.collect_button.visible and not town.collect_button.disabled, "Atölye'de toplanacak kazma var")
+	await shot("b3_kasaba_uretim")
+	await tap(town.collect_button.get_global_rect().get_center())
+	check(Production.count(d, "pickaxe") == 2, "2 kazma toplandı")
+	await tap(town.scene.button_for("han").get_global_rect().get_center())
+	check(town._trade_row.visible, "Han'da mühür takası")
+	await tap(town._trade_buttons["compass"].get_global_rect().get_center())
+	check(Production.count(d, "compass") == 1 and gs().seals() == 0, "3 mühür → pusula")
 
 
 func SceneRouter_goto(method: String) -> void:

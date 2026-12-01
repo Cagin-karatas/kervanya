@@ -570,6 +570,16 @@ def icons():
                 f'<path d="M{x} 44 c 30 -14, 50 14, 86 0 v58 c -36 14, -56 -14, -86 0z" fill="{col}" {S(6)}/>'
                 f'<path d="M{x+14} 60 c 20 -6, 34 6, 56 0" stroke="#fff" stroke-width="5" fill="none" opacity=".6"/></g>')
     I["ic_race"] = shadow(128, 226, 70, 10) + flag(96, -14, "#c8453a") + f'<g transform="scale(-1 1) translate(-256 0)">{flag(96, -14, "#2fa39a")}</g>'
+    # Güçlendirmeler: kazma ve pusula
+    I["b_pickaxe"] = (shadow(128, 226, 70, 10)
+        + f'<path d="M70 214 L178 84" stroke="{OL}" stroke-width="26"/><path d="M70 214 L178 84" stroke="#a8693a" stroke-width="15"/>'
+        + f'<path d="M110 50 C 160 30, 214 50, 236 92 C 210 74, 180 66, 160 70 L 186 100 L 168 114 L 138 84 C 120 86, 96 96, 74 112 C 82 84, 92 64, 110 50z" fill="#b9c2cc" {S()}/>'
+        + '<path d="M118 62 C 150 48, 186 52, 210 70" stroke="#fff" stroke-width="7" fill="none" opacity=".7"/>')
+    ticks = "".join(f'<path d="M{128 + math.cos(a) * 70:.0f} {128 + math.sin(a) * 70:.0f} L{128 + math.cos(a) * 82:.0f} {128 + math.sin(a) * 82:.0f}" stroke="{OL}" stroke-width="6"/>' for a in [k * math.pi / 4 for k in range(8)])
+    I["b_compass"] = (shadow(128, 226, 70, 10)
+        + f'<circle cx="128" cy="128" r="96" fill="#c9963f" {S()}/><circle cx="128" cy="128" r="80" fill="#fff6e6" {S(5)}/>' + ticks
+        + f'<path d="M128 56 L150 128 L128 200 L106 128z" fill="#c8453a" {S(5)}/><path d="M128 128 L150 128 L128 200 L106 128z" fill="#2fa39a" stroke="{OL}" stroke-width="5"/>'
+        + f'<circle cx="128" cy="128" r="10" fill="#ffd36e" {S(4)}/><circle cx="128" cy="26" r="12" fill="#c9963f" {S(5)}/>')
     # Kervan mührü: kırmızı balmumu, ortada altın yıldız
     blob = "M128 30 C 170 26, 214 52, 222 96 C 236 140, 214 196, 170 218 C 128 236, 76 226, 50 196 C 22 162, 24 104, 52 70 C 72 44, 100 32, 128 30z"
     star = " ".join(f"{128 + math.cos(-math.pi / 2 + k * math.pi / 5) * (56 if k % 2 == 0 else 24):.0f},{128 + math.sin(-math.pi / 2 + k * math.pi / 5) * (56 if k % 2 == 0 else 24):.0f}" for k in range(10))

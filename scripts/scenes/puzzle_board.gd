@@ -9,6 +9,8 @@ var model: BoardModel
 var canvas: PuzzleCanvas
 var moves_label: Label
 var _star_meter: StarRow
+var booster_buttons: Dictionary = {}
+var _gift_shown := false
 var _contracts: Array = []
 var _contract_row: HBoxContainer
 var _chips: Array = []   # [{c, text, prog}]
@@ -115,6 +117,29 @@ func _ready() -> void:
 	if canvas.show_hint:
 		AudioManager.play_sfx("hint")
 
+	# Güçlendirmeler: kazma, su tulumu, pusula (kasabada üretilir)
+	if not _is_test and not _is_daily:
+		if Production.grant_starter(GameState.data):
+			SaveManager.save_data(GameState.data)
+			_gift_shown = true
+		if Production.unlocked(GameState.data):
+			var brow := HBoxContainer.new()
+			brow.add_theme_constant_override("separation", 14)
+			brow.alignment = BoxContainer.ALIGNMENT_CENTER
+			for k in Production.KINDS:
+				var bb := UiKit.button("", _on_booster.bind(k), 104, "secondary")
+				bb.icon = Art.tex(Production.ICONS[k])
+				bb.expand_icon = true
+				bb.add_theme_constant_override("icon_max_width", 70)
+				bb.add_theme_font_size_override("font_size", 42)
+				bb.custom_minimum_size.x = 230
+				bb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+				bb.tooltip_text = tr("BOOST_" + k.to_upper())
+				brow.add_child(bb)
+				booster_buttons[k] = bb
+			box.add_child(brow)
+		canvas.rock_tapped.connect(_on_rock_tapped)
+
 	var bottom := HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 24)
 	undo_button = UiKit.button(tr("UNDO"), _on_undo, 120, "secondary")
@@ -127,6 +152,8 @@ func _ready() -> void:
 	box.add_child(bottom)
 
 	_set_info_default()
+	if _gift_shown:
+		info_label.text = tr("BOOSTERS_GIFT")
 	_refresh()
 	model.acted.connect(_on_model_acted)
 	_started_ms = Time.get_ticks_msec()
@@ -244,6 +271,10 @@ func _refresh() -> void:
 	_last_bonus = mini(_last_bonus, model.oasis_bonus())
 	moves_label.text = str(model.moves_left())
 	_update_contracts()
+	for k in booster_buttons:
+		var bb: Button = booster_buttons[k]
+		bb.text = "× %d" % Production.count(GameState.data, k)
+		bb.disabled = _ending or model.is_finished()
 	if _star_meter != null:
 		var can := level.stars_for(model.net_moves())
 		if can < _star_meter.stars and is_inside_tree() and not UiKit.reduce_motion():
@@ -420,6 +451,46 @@ func _on_hint() -> void:
 	canvas.show_advice(action)
 	info_label.text = tr("HINT_" + str(action["kind"]).to_upper())
 	AnalyticsService.track("hint_used", _ev({"kind": action["kind"], "free": _hint_free()}))
+
+
+## Güçlendirme kullanımı. Kazma önce hedef ister (bir sonraki dokunuş).
+func _on_booster(kind: String) -> void:
+	if _ending or model.is_finished():
+		return
+	if Production.count(GameState.data, kind) <= 0:
+		info_label.text = tr("BOOST_NONE")
+		_on_rejected("no_booster")
+		return
+	match kind:
+		"pickaxe":
+			canvas.cancel_interaction()
+			canvas.pick_rock = not canvas.pick_rock
+			info_label.text = tr("BOOST_PICKAXE_HELP") if canvas.pick_rock else ""
+			if not canvas.pick_rock:
+				_set_info_default()
+			canvas.queue_redraw()
+		"waterskin":
+			if GameState.use_booster(kind):
+				model.add_moves(Production.WATER_MOVES)
+				AudioManager.play_sfx("route_connect")
+				info_label.text = tr("BOOST_WATERSKIN_DONE") % Production.WATER_MOVES
+		"compass":
+			var action := HintAdvisor.next_action(model, level.solution)
+			if action["kind"] != "none" and GameState.use_booster(kind):
+				AudioManager.play_sfx("hint")
+				canvas.show_advice(action)
+				info_label.text = tr("BOOST_COMPASS_DONE")
+	_refresh()
+
+
+func _on_rock_tapped(c: Vector2i) -> void:
+	if model.is_blocked(c) and GameState.use_booster("pickaxe") and model.remove_blocked(c):
+		AudioManager.play_sfx("building_build")
+		AudioManager.vibrate(40)
+		info_label.text = tr("BOOST_PICKAXE_DONE")
+	else:
+		_set_info_default()
+	_refresh()
 
 
 func _on_restart() -> void:

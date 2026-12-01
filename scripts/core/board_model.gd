@@ -70,6 +70,15 @@ func has_tile(c: Vector2i) -> bool:
 	return tiles.has(c)
 
 
+## Kazma güçlendirmesi: kapalı kareyi (kaya) açar. Baştan başlamada da açık kalır. Hamle yemez.
+func remove_blocked(c: Vector2i) -> bool:
+	if is_finished() or not _blocked.has(c):
+		return false
+	_blocked.erase(c)
+	changed.emit()
+	return true
+
+
 ## Eski yol parçası: baştan tahtada, döndürülemez, taşınamaz, tepsiye alınamaz.
 func is_fixed(c: Vector2i) -> bool:
 	return level.is_fixed(c)

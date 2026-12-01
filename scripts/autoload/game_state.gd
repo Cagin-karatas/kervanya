@@ -341,6 +341,47 @@ func record_journey(r: Dictionary) -> void:
 	last_result["achievements"] = all + fresh
 
 
+# ---------------------------------------------------------------- üretim ve güçlendirmeler
+
+func now_unix() -> int:
+	return int(Time.get_unix_time_from_system())
+
+
+## Üretim sayaçlarını başlatır, ilk hediyeyi verir (menü ve kasaba açılışında çağrılır).
+func tick_production() -> void:
+	var changed := Production.grant_starter(data)
+	for b in Production.PRODUCERS:
+		var had: bool = typeof(data.get("production")) == TYPE_DICTIONARY and data["production"].has(b)
+		Production.ensure_started(data, b, now_unix())
+		changed = changed or (not had and typeof(data.get("production")) == TYPE_DICTIONARY and data["production"].has(b))
+	if changed:
+		SaveManager.save_data(data)
+
+
+func collect_production(building: String) -> int:
+	var n := Production.collect(data, building, now_unix())
+	if n > 0:
+		stat_add("collected", n)
+		SaveManager.save_data(data)
+	return n
+
+
+func trade_seals_for(kind: String) -> bool:
+	if not Production.trade_seals(data, kind):
+		return false
+	SaveManager.save_data(data)
+	return true
+
+
+func use_booster(kind: String) -> bool:
+	if not Production.use(data, kind):
+		return false
+	stat_add("boosters_used")
+	SaveManager.save_data(data)
+	AnalyticsService.track("booster_used", {"kind": kind})
+	return true
+
+
 # ---------------------------------------------------------------- sözleşmeler
 
 ## Kazanılan bölümün sözleşmelerini değerlendirir; yeni mühürleri last_result["contracts"]'a yazar.
@@ -401,6 +442,7 @@ func upgrade_building(id: String) -> bool:
 	var from := TownModel.level_of(data, id)
 	if not TownModel.upgrade(data, id):
 		return false
+	Production.ensure_started(data, id, now_unix())
 	stat_add("upgrades")
 	check_achievements()
 	SaveManager.save_data(data)
