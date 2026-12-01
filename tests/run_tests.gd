@@ -34,6 +34,7 @@ func _initialize() -> void:
 		"test_fixed_tiles",
 		"test_online_logic",
 		"test_trade",
+		"test_contracts",
 		"test_junction",
 		"test_bridge",
 		"test_dune_oasis",
@@ -796,6 +797,55 @@ func test_trade() -> void:
 	check(T.lose_one(save, rng) == "cay" and T.load_total(save) == 0, "çarpmada yük düştü")
 	check(T.lose_one(save, rng) == "", "yük yokken düşen yok")
 	check(T.best_market("tuz", 5) == 1 and T.best_market("cini", 2) == -1, "en iyi pazar açık bölgelerden")
+
+
+func test_contracts() -> void:
+	var all := all_levels()
+	check(Contracts.for_level(all[0], 0).is_empty() and Contracts.for_level(all[2], 2).is_empty(), "ilk 3 bölümde sözleşme yok")
+	var kinds := {}
+	for i in range(3, all.size()):
+		var l: LevelData = all[i]
+		var list := Contracts.for_level(l, i)
+		check(list.size() == 2, "bölüm %d: iki sözleşme" % (i + 1))
+		check(Contracts.for_level(l, i) == list, "bölüm %d: sözleşmeler sabit" % (i + 1))
+		for c in list:
+			kinds[c["id"]] = true
+			check(TranslationServer.translate(Contracts.text_key(c)) != Contracts.text_key(c), "%s çevirisi" % c["id"])
+		# Çözümü sırayla, geri almadan, hızlıca oynamak her iki sözleşmeyi de sağlar
+		var m := BoardModel.new(l)
+		for p in l.solution:
+			if m.is_complete():
+				break
+			m.place_from_tray(p["type"], p["cell"])
+			var g := 0
+			while m.cell_mask(p["cell"]) != TileDefs.mask_of(p["type"], p["rot"]) and g < 4 and not m.is_finished():
+				m.rotate_tile(p["cell"])
+				g += 1
+		var st := Contracts.stats_of(m, 1.0)
+		for c in list:
+			if c["id"] == "oasis" and not st["oasis"]:
+				continue   # çözüm vahaya uğramıyorsa oyuncu kendisi bağlamalı
+			check(Contracts.met(c, st), "bölüm %d: çözüm '%s' sözleşmesini sağlar (%s)" % [i + 1, c["id"], st])
+	check(kinds.size() >= 5, "en az 5 farklı sözleşme türü kullanılıyor (%s)" % [kinds.keys()])
+	# Ödül: ilk seferde mühür ve altın, ikinci seferde yok
+	var save := {"currencies": {"gold": 0}}
+	var l4: LevelData = all[3]
+	var list4 := Contracts.for_level(l4, 3)
+	var good := {"undos": 0, "corners": 0, "spare": 99, "oasis": true, "rotations": 0, "seconds": 1.0}
+	var fresh := Contracts.award(save, 4, list4, good)
+	check(fresh.size() == 2 and int(save["currencies"]["caravan_seal"]) == 2 and int(save["currencies"]["gold"]) == 2 * Contracts.SEAL_GOLD, "iki mühür ve altın")
+	check(Contracts.award(save, 4, list4, good).is_empty() and int(save["currencies"]["caravan_seal"]) == 2, "aynı sözleşme ikinci kez ödül vermez")
+	var bad := {"undos": 3, "corners": 99, "spare": 0, "oasis": false, "rotations": 99, "seconds": 9999.0}
+	var save2 := {"currencies": {"gold": 0}}
+	check(Contracts.award(save2, 4, list4, bad).is_empty(), "sağlanmayan sözleşme ödül vermez")
+	# Döndürme sayacı geri almayla düşer
+	var lm := BoardModel.new(all[5])
+	var p0: Dictionary = all[5].solution[0]
+	lm.place_from_tray(p0["type"], p0["cell"])
+	lm.rotate_tile(p0["cell"])
+	check(lm.rotate_count == 1, "döndürme sayıldı")
+	lm.undo()
+	check(lm.rotate_count == 0, "geri alınca döndürme sayısı düştü")
 
 
 func test_junction() -> void:

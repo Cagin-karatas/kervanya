@@ -341,6 +341,26 @@ func record_journey(r: Dictionary) -> void:
 	last_result["achievements"] = all + fresh
 
 
+# ---------------------------------------------------------------- sözleşmeler
+
+## Kazanılan bölümün sözleşmelerini değerlendirir; yeni mühürleri last_result["contracts"]'a yazar.
+func record_contracts(index: int, st: Dictionary) -> Array:
+	var list := Contracts.for_level(levels[index], index)
+	var fresh := Contracts.award(data, index + 1, list, st)
+	if not fresh.is_empty():
+		stat_add("contracts", fresh.size())
+		var ach := check_achievements()
+		var all: Array = last_result.get("achievements", [])
+		last_result["achievements"] = all + ach
+		SaveManager.save_data(data)
+	last_result["contracts"] = fresh
+	return fresh
+
+
+func seals() -> int:
+	return int(data["currencies"].get("caravan_seal", 0))
+
+
 # ---------------------------------------------------------------- ticaret
 
 ## Kervanın bulunduğu bölge (son kazanılan bölümün bölgesi).

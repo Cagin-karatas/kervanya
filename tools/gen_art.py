@@ -570,6 +570,13 @@ def icons():
                 f'<path d="M{x} 44 c 30 -14, 50 14, 86 0 v58 c -36 14, -56 -14, -86 0z" fill="{col}" {S(6)}/>'
                 f'<path d="M{x+14} 60 c 20 -6, 34 6, 56 0" stroke="#fff" stroke-width="5" fill="none" opacity=".6"/></g>')
     I["ic_race"] = shadow(128, 226, 70, 10) + flag(96, -14, "#c8453a") + f'<g transform="scale(-1 1) translate(-256 0)">{flag(96, -14, "#2fa39a")}</g>'
+    # Kervan mührü: kırmızı balmumu, ortada altın yıldız
+    blob = "M128 30 C 170 26, 214 52, 222 96 C 236 140, 214 196, 170 218 C 128 236, 76 226, 50 196 C 22 162, 24 104, 52 70 C 72 44, 100 32, 128 30z"
+    star = " ".join(f"{128 + math.cos(-math.pi / 2 + k * math.pi / 5) * (56 if k % 2 == 0 else 24):.0f},{128 + math.sin(-math.pi / 2 + k * math.pi / 5) * (56 if k % 2 == 0 else 24):.0f}" for k in range(10))
+    I["seal"] = (shadow(128, 226, 70, 10) + f'<path d="{blob}" fill="#b8322a" {S()}/>'
+        + '<circle cx="128" cy="128" r="74" fill="none" stroke="#8a2018" stroke-width="8"/>'
+        + f'<polygon points="{star}" fill="#ffd36e" {S(5)}/>'
+        + '<path d="M70 86 c 12 -20, 30 -30, 50 -34" stroke="#ff8a7a" stroke-width="8" fill="none" opacity=".7"/>')
     for k, v in I.items():
         render(v, f"ui/{k}.png", 128)
 

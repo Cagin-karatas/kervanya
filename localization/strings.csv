@@ -264,3 +264,17 @@ GOOD_HURMA,Dates,Hurma
 GOOD_IPEK,Silk,İpek
 GOOD_CINI,Tiles,Çini
 MARKET_MORE_GOODS,"%d more goods open in new regions: %s","Yeni bölgelerde %d mal daha açılacak: %s"
+CT_CORNERS,Use at most %d corner pieces,En fazla %d köşe parçası kullan
+CT_SPARE,Leave at least %d pieces in the tray,Tepside en az %d parça bırak
+CT_OASIS,Connect the oasis to your route,Vahayı rotana bağla
+CT_ROTATE,Rotate at most %d times,En fazla %d kez döndür
+CT_ROTATE_NONE,Finish without rotating,Hiç döndürmeden bitir
+CT_NO_UNDO,Finish without undo,Geri almadan bitir
+CT_FAST,Finish within %d seconds,%d saniyede bitir
+CONTRACTS_TITLE,Contracts,Sözleşmeler
+RESULT_CONTRACT,Seal earned: %s,Mühür kazanıldı: %s
+SEALS_SHORT,%d seals,%d mühür
+ACH_CONTRACTS_10,Sworn trader,Yeminli tüccar
+ACH_CONTRACTS_10_DESC,Fulfil %d contracts,%d sözleşme tamamla
+ACH_CONTRACTS_50,Guild master,Lonca ustası
+ACH_CONTRACTS_50_DESC,Fulfil %d contracts,%d sözleşme tamamla

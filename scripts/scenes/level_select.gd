@@ -47,6 +47,7 @@ func _ready() -> void:
 	pills.alignment = BoxContainer.ALIGNMENT_CENTER
 	pills.add_child(UiKit.pill("ui/gold.png", str(int(cur.get("gold", 0))), 36))
 	pills.add_child(UiKit.pill("ui/goods.png", str(int(cur.get("trade_goods", 0))), 36))
+	pills.add_child(UiKit.pill("ui/seal.png", str(GameState.seals()), 36))
 	head.add_child(pills)
 	# Ayarlar: başlıkta dişli düğme
 	var gear := Button.new()

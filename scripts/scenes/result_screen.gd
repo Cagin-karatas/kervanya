@@ -46,6 +46,13 @@ func _ready() -> void:
 			lines.append(tr("RESULT_ITEM") % tr("ITEM_" + str(it["item"]).to_upper()))
 			if not str(it["set_complete"]).is_empty():
 				lines.append(tr("RESULT_SET") % [tr("SET_" + str(it["set_complete"]).to_upper()), Collection.SET_BONUS])
+		if not r.get("contracts", []).is_empty():
+			var clist := Contracts.for_level(GameState.levels[idx], idx)
+			for cid in r["contracts"]:
+				for c in clist:
+					if c["id"] == cid:
+						var raw := tr(Contracts.text_key(c))
+						lines.append(tr("RESULT_CONTRACT") % (raw % int(c["param"]) if raw.contains("%") else raw))
 		if int(r.get("arrived_region", -1)) >= 0:
 			lines.append(tr("RESULT_ARRIVED") % tr(Regions.LIST[int(r["arrived_region"])]["key"]))
 		for g in r.get("cargo_found", []):

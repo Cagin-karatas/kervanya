@@ -62,7 +62,7 @@ func _place() -> void:
 		var c: Control = n["control"]
 		var p := _node_center(n)
 		c.position = p - Vector2(NODE * 0.8, NODE * 0.5)
-		c.size = Vector2(NODE * 1.6, NODE + 50.0)
+		c.size = Vector2(NODE * 1.6, NODE + 84.0)
 	queue_redraw()
 
 
@@ -210,6 +210,20 @@ func _level_node(i: int) -> Control:
 	stars.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	stars.visible = unlocked and done
 	v.add_child(stars)
+	# Sözleşme mühürleri: kazanılan / toplam
+	var clist := Contracts.for_level(GameState.levels[i], i) if i < GameState.level_count() else []
+	if unlocked and done and not clist.is_empty():
+		var have: int = Contracts.done_ids(GameState.data, i + 1).size()
+		var seals := HBoxContainer.new()
+		seals.alignment = BoxContainer.ALIGNMENT_CENTER
+		seals.add_theme_constant_override("separation", 2)
+		seals.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for k in range(clist.size()):
+			var ic := UiKit.icon("ui/seal.png", 34)
+			if ic != null:
+				ic.modulate = Color.WHITE if k < have else Color(0.25, 0.22, 0.2, 0.7)
+				seals.add_child(ic)
+		v.add_child(seals)
 	return v
 
 

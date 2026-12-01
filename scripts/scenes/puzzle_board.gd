@@ -9,6 +9,10 @@ var model: BoardModel
 var canvas: PuzzleCanvas
 var moves_label: Label
 var _star_meter: StarRow
+var _contracts: Array = []
+var _contract_row: HBoxContainer
+var _chips: Array = []   # [{c, text, prog}]
+var _chip_tick := 0.0
 var info_label: Label
 var _last_bonus := 0
 var _continues := 0   # bu denemede reklamla alınan ek hamle sayısı
@@ -75,6 +79,17 @@ func _ready() -> void:
 	info_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	info_panel.add_child(info_label)
 	box.add_child(info_panel)
+
+	# Sözleşmeler: iki küçük hedef şeridi (bölüm 4'ten itibaren, günlük/yarış/editör hariç)
+	if not _is_daily and not _is_test:
+		_contracts = Contracts.for_level(level, level_index)
+	if not _contracts.is_empty():
+		_contract_row = HBoxContainer.new()
+		_contract_row.add_theme_constant_override("separation", 12)
+		var done: Array = Contracts.done_ids(GameState.data, level_index + 1)
+		for c in _contracts:
+			_contract_row.add_child(_contract_chip(c, c["id"] in done))
+		box.add_child(_contract_row)
 
 	canvas = PuzzleCanvas.new()
 	canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -169,6 +184,57 @@ func _set_info_default() -> void:
 		info_label.text = ""
 
 
+## Sözleşme şeridi: mühür simgesi (daha önce alındıysa parlak), hedef metni, canlı ilerleme.
+func _contract_chip(c: Dictionary, done_before: bool) -> Control:
+	var p := PanelContainer.new()
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.12, 0.07, 0.04, 0.62)
+	sb.border_color = Color("#c9963f") if done_before else Color(0.5, 0.4, 0.3, 0.6)
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(24)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 14
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	p.add_theme_stylebox_override("panel", sb)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	p.add_child(h)
+	var ic := UiKit.icon("ui/seal.png", 54)
+	if ic != null:
+		ic.modulate = Color.WHITE if done_before else Color(0.6, 0.55, 0.5, 0.75)
+		h.add_child(ic)
+	var key := Contracts.text_key(c)
+	var raw := tr(key)
+	var t := UiKit.label(raw % int(c["param"]) if raw.contains("%") else raw, 26, Color("#f6e7c8"), HORIZONTAL_ALIGNMENT_LEFT)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(t)
+	var prog := UiKit.label("", 28, Color("#ffd36e"), HORIZONTAL_ALIGNMENT_RIGHT)
+	prog.autowrap_mode = TextServer.AUTOWRAP_OFF
+	h.add_child(prog)
+	_chips.append({"c": c, "text": t, "prog": prog})
+	return p
+
+
+func _update_contracts() -> void:
+	if _chips.is_empty():
+		return
+	var st := Contracts.stats_of(model, _elapsed_ms() / 1000.0)
+	for ch in _chips:
+		var ok := Contracts.met(ch["c"], st)
+		ch["text"].add_theme_color_override("font_color", Color("#9be2a8") if ok else Color("#f6c0a8"))
+		var pt := Contracts.progress_text(ch["c"], st)
+		ch["prog"].text = (pt + (" sn" if ch["c"]["id"] == "fast" and TranslationServer.get_locale().begins_with("tr") else ("s" if ch["c"]["id"] == "fast" else ""))) if pt != "" else ("✓" if ok else "✗")
+
+
+func _process(delta: float) -> void:
+	_chip_tick += delta
+	if _chip_tick >= 0.5 and not _ending:
+		_chip_tick = 0.0
+		_update_contracts()
+
+
 func _in_race() -> bool:
 	return not _is_daily and not _is_test and not GameState.race.is_empty() \
 			and int(GameState.race.get("level_index", -1)) == level_index
@@ -177,6 +243,7 @@ func _in_race() -> bool:
 func _refresh() -> void:
 	_last_bonus = mini(_last_bonus, model.oasis_bonus())
 	moves_label.text = str(model.moves_left())
+	_update_contracts()
 	if _star_meter != null:
 		var can := level.stars_for(model.net_moves())
 		if can < _star_meter.stars and is_inside_tree() and not UiKit.reduce_motion():
@@ -276,6 +343,7 @@ func _finish(won: bool) -> void:
 			"bridges": model.placed_count(TileDefs.Type.BRIDGE),
 			"junctions": model.placed_count(TileDefs.Type.JUNCTION),
 			"oases": model.oasis_bonus() / LevelData.OASIS_BONUS})
+		GameState.record_contracts(level_index, Contracts.stats_of(model, _elapsed_ms() / 1000.0))
 		if ProjectSettings.get_setting("kervanya/journey", true):
 			SceneRouter.goto_journey()
 			return

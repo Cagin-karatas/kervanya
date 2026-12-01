@@ -23,6 +23,8 @@ const LIST := [
 	{"id": "builder_5", "stat": "upgrades", "target": 5, "reward": 50},
 	{"id": "collector_set", "stat": "sets_complete", "target": 1, "reward": 60},
 	{"id": "trader_sales", "stat": "trade_sales", "target": 20, "reward": 50},
+	{"id": "contracts_10", "stat": "contracts", "target": 10, "reward": 40},
+	{"id": "contracts_50", "stat": "contracts", "target": 50, "reward": 120},
 	{"id": "trader_profit", "stat": "trade_profit", "target": 300, "reward": 100},
 ]
 

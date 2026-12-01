@@ -18,6 +18,7 @@ var move_limit: int = 0
 var tiles: Dictionary = {}  # Vector2i -> {"type": int, "rot": int}
 var tray: Dictionary = {}   # TileDefs.Type -> int
 var moves_used: int = 0
+var rotate_count: int = 0  # bu denemede döndürme sayısı (sözleşmeler)
 var undo_count: int = 0   # bu denemede geri alma sayısı (günlük görev "geri almadan bitir")
 
 var _history: Array[Dictionary] = []
@@ -45,6 +46,7 @@ func reset() -> void:
 		tray[t] = int(level.tile_pool.get(t, 0))
 	moves_used = 0
 	undo_count = 0
+	rotate_count = 0
 	_oases.clear()
 	_history.clear()
 	changed.emit()
@@ -218,6 +220,7 @@ func rotate_tile(c: Vector2i) -> bool:
 	var old_rot: int = t["rot"]
 	var new_rot := (old_rot + 1) % TileDefs.rotation_count(t["type"])
 	t["rot"] = new_rot
+	rotate_count += 1
 	_commit({"a": "rotate", "cell": c, "old": old_rot, "new": new_rot, "cost": 1})
 	return true
 
@@ -255,6 +258,7 @@ func undo() -> bool:
 			tray[h["type"]] += 1
 		"rotate":
 			tiles[h["cell"]]["rot"] = h["old"]
+			rotate_count -= 1
 		"move":
 			var t: Dictionary = tiles[h["to"]]
 			tiles.erase(h["to"])
