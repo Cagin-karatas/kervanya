@@ -29,6 +29,11 @@ const DIFFICULTY := {
 	"hard": {"speed": 430.0, "rock": 0.44, "whirl": 0.15, "row": 160.0},
 }
 
+## Yol olayları: kervan işaretli çizgiye varınca durur, oyuncu iki seçenekten birini seçer.
+const EVENT_KINDS := ["bandits", "merchant", "storm", "fork", "rest"]
+## Testler/araçlar olayları kapatabilir.
+static var events_off := false
+
 var difficulty := "easy"
 var height := 2800.0
 var speed := 330.0
@@ -48,6 +53,11 @@ var skipped := false
 var reached_gate := false
 ## {kind, pos: Vector2, done: bool, vx (yalnız whirl), x0, range}
 var items: Array[Dictionary] = []
+## [{kind, y, done}] ve bekleyen olay ({} yoksa). Olay sırasında zaman durur.
+var events: Array[Dictionary] = []
+var pending: Dictionary = {}
+var events_log: Array = []   # [{kind, choice}]
+var _seed := 0
 
 var _target := Vector2.ZERO
 var _has_target := false
@@ -70,7 +80,25 @@ func _init(seed: int, route_tiles: int, p_difficulty: String = "easy", extra_tol
 	height = clampf(2400.0 + route_tiles * 60.0, 2600.0, 3600.0)
 	pos = Vector2(WIDTH / 2.0, height - 160.0)
 	_trail = [pos, pos + Vector2(0, SPACING * MAX_CAMELS)]
+	_seed = seed
 	_generate(seed, p)
+
+
+## n olay yerleştirir (yolun üçte bir ve üçte ikisinde). Aynı seed aynı olaylar.
+func add_events(n: int) -> void:
+	if events_off or n <= 0:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _seed + 7919
+	var kinds := EVENT_KINDS.duplicate()
+	for k in range(mini(n, 2)):
+		var kind: String = kinds.pop_at(rng.randi_range(0, kinds.size() - 1))
+		var y := GATE_Y + (pos.y - GATE_Y) * (0.64 - 0.32 * k)
+		events.append({"kind": kind, "y": y, "done": false})
+		# İşaret çizgisinin hemen üstü boş kalsın (karar anında kayaya çarpmasın)
+		for it in items:
+			if absf(float(it["pos"].y) - y) < 140.0 and it["kind"] != "oasis":
+				it["done"] = true
 
 
 func _generate(seed: int, p: Dictionary) -> void:
@@ -161,9 +189,9 @@ func invulnerable() -> bool:
 
 ## Zamanı ilerletir; olayları döndürür: [{type: coin|goods|water|oasis|hit|gate, pos}]
 func step(dt: float) -> Array[Dictionary]:
-	var events: Array[Dictionary] = []
-	if finished:
-		return events
+	var events_out: Array[Dictionary] = []
+	if finished or not pending.is_empty():
+		return events_out
 	t += dt
 	# Yön: hedefe doğru, dönüş hızı sınırlı. Hedef yokken hafifçe yukarıya (kapıya) döner.
 	var want := heading
@@ -196,21 +224,21 @@ func step(dt: float) -> Array[Dictionary]:
 			"coin":
 				it["done"] = true
 				bonuses += 1
-				events.append({"type": "coin", "pos": it["pos"]})
+				events_out.append({"type": "coin", "pos": it["pos"]})
 			"goods":
 				it["done"] = true
 				rare += 1
 				camels = mini(camels + 1, MAX_CAMELS)
-				events.append({"type": "goods", "pos": it["pos"]})
+				events_out.append({"type": "goods", "pos": it["pos"]})
 			"water":
 				it["done"] = true
 				water = minf(water_max, water + 35.0)
-				events.append({"type": "water", "pos": it["pos"]})
+				events_out.append({"type": "water", "pos": it["pos"]})
 			"oasis":
 				if water < water_max - 1.0:
 					water = water_max
 					drinks += 1
-					events.append({"type": "oasis", "pos": it["pos"]})
+					events_out.append({"type": "oasis", "pos": it["pos"]})
 			"rock", "cactus", "whirl":
 				# Kaya içine giremez: dışarı itilir. Çarpma bekleme süresi dışında sayılır.
 				var away: Vector2 = pos - it["pos"]
@@ -221,14 +249,22 @@ func step(dt: float) -> Array[Dictionary]:
 					hits += 1
 					camels = maxi(1, camels - 1)
 					_invuln_until = t + INVULNERABLE
-					events.append({"type": "hit", "pos": pos})
+					events_out.append({"type": "hit", "pos": pos})
+	# Yol olayı: işaret çizgisine varınca dur
+	for ev in events:
+		if not ev["done"] and pos.y <= float(ev["y"]):
+			ev["done"] = true
+			pending = {"kind": ev["kind"]}
+			_has_target = false
+			events_out.append({"type": "event", "kind": ev["kind"], "pos": pos})
+			return events_out
 	if pos.y <= GATE_Y:
 		reached_gate = true
 		finished = true
-		events.append({"type": "gate", "pos": pos})
+		events_out.append({"type": "gate", "pos": pos})
 	elif hits >= max_hits or t >= TIME_LIMIT:
 		finished = true
-	return events
+	return events_out
 
 
 func _push_trail() -> void:
@@ -266,11 +302,76 @@ func progress() -> float:
 	return clampf((start - pos.y) / (start - GATE_Y), 0.0, 1.0)
 
 
+## Bekleyen olayı seçimle çözer (0: ilk seçenek, 1: ikinci). Sonucu anlatan kısa anahtar döner.
+func resolve(choice: int) -> String:
+	if pending.is_empty():
+		return ""
+	var kind: String = pending["kind"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _seed + 104729 + events_log.size()
+	var out := ""
+	match kind:
+		"bandits":
+			if choice == 0:
+				bonuses = maxi(0, bonuses - 3)
+				out = "EV_BANDITS_PAID"
+			elif rng.randf() < 0.5:
+				camels = maxi(1, camels - 1)
+				out = "EV_BANDITS_CAUGHT"
+			else:
+				bonuses += 2
+				out = "EV_BANDITS_ESCAPED"
+		"merchant":
+			if choice == 0 and bonuses >= 2:
+				bonuses -= 2
+				rare += 1
+				camels = mini(camels + 1, MAX_CAMELS)
+				out = "EV_MERCHANT_TRADED"
+			else:
+				out = "EV_MERCHANT_PASSED" if choice == 1 else "EV_MERCHANT_POOR"
+		"storm":
+			if choice == 0:
+				water = maxf(0.0, water - water_max * 0.3)
+				out = "EV_STORM_WAITED"
+			else:
+				for k in range(2):
+					var y := pos.y - 320.0 - 260.0 * k
+					items.append({"kind": "whirl", "pos": Vector2(rng.randf_range(200, WIDTH - 200), y), "done": false,
+							"x0": rng.randf_range(250, WIDTH - 250), "range": 220.0, "phase": rng.randf_range(0.0, TAU)})
+				out = "EV_STORM_PUSHED"
+		"fork":
+			if choice == 0:
+				var jump := minf(380.0, pos.y - GATE_Y - 200.0)
+				pos.y -= jump
+				for i in range(_trail.size()):
+					_trail[i] = _trail[i] - Vector2(0, jump)
+				for k in range(3):
+					items.append({"kind": "rock" if k != 1 else "cactus",
+							"pos": Vector2(WIDTH * (0.25 + 0.25 * k) + rng.randf_range(-60, 60), pos.y - 260.0 - rng.randf_range(0, 120)),
+							"done": false})
+				out = "EV_FORK_SHORT"
+			else:
+				for k in range(3):
+					items.append({"kind": "coin", "pos": Vector2(pos.x, pos.y - 220.0 - 150.0 * k), "done": false})
+				out = "EV_FORK_LONG"
+		"rest":
+			if choice == 0:
+				water = water_max
+				out = "EV_REST_WATER"
+			else:
+				camels = mini(camels + 1, MAX_CAMELS)
+				out = "EV_REST_CAMEL"
+	events_log.append({"kind": kind, "choice": choice})
+	pending = {}
+	_invuln_until = t + INVULNERABLE
+	return out
+
+
 ## Ödül: her altın 2, her çarpma −2 (en az 0); ticaret malı ayrıca sayılır.
 func result() -> Dictionary:
 	return {
 		"hits": hits, "bonuses": bonuses, "rare": rare,
 		"completed": reached_gate and not skipped, "skipped": skipped,
 		"gold": maxi(0, bonuses * 2 - hits * 2), "trade_goods": rare,
-		"difficulty": difficulty, "camels": camels, "drinks": drinks,
+		"difficulty": difficulty, "camels": camels, "drinks": drinks, "events": events_log,
 	}

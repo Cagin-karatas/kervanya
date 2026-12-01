@@ -292,3 +292,35 @@ PROD_WILL,Will produce: %s,Üretecek: %s
 PROD_COLLECT,Collect (%d),Topla (%d)
 SEAL_TRADE,%d seals,%d mühür
 BOOSTERS_GIFT,"New: boosters! Use them on the board; your town makes more.","Yeni: güçlendirmeler! Tahtada kullan; kasaban yenilerini üretir."
+EV_BANDITS_TITLE,Bandits!,Haydutlar!
+EV_BANDITS_BODY,"Riders block the road and demand a toll.","Atlılar yolu kesti, geçiş parası istiyorlar."
+EV_BANDITS_A,Pay 3 coins,3 altın öde
+EV_BANDITS_B,Run for it,Kaçmayı dene
+EV_BANDITS_PAID,You paid the toll,Haraç ödendi
+EV_BANDITS_CAUGHT,They took a camel!,Bir deveni aldılar!
+EV_BANDITS_ESCAPED,Escaped! +2 coins,Kaçtın! +2 altın
+EV_MERCHANT_TITLE,Travelling merchant,Gezgin tüccar
+EV_MERCHANT_BODY,"A merchant offers a camel loaded with silk for 2 coins.","Bir tüccar ipek yüklü bir deveyi 2 altına veriyor."
+EV_MERCHANT_A,Buy (2 coins),Al (2 altın)
+EV_MERCHANT_B,Move on,Yoluna devam et
+EV_MERCHANT_TRADED,New camel and goods!,Yeni deve ve mal!
+EV_MERCHANT_PASSED,You moved on,Yola devam
+EV_MERCHANT_POOR,Not enough coins,Altın yetmedi
+EV_STORM_TITLE,Sandstorm ahead,Önde kum fırtınası
+EV_STORM_BODY,"Wait it out and drink water, or push through the whirlwinds?","Bekleyip su mu harcarsın, yoksa hortumların arasından mı geçersin?"
+EV_STORM_A,Wait (−30% water),Bekle (−%30 su)
+EV_STORM_B,Push on,Devam et
+EV_STORM_WAITED,The storm passed,Fırtına geçti
+EV_STORM_PUSHED,Whirlwinds ahead!,Önünde hortumlar var!
+EV_FORK_TITLE,Fork in the road,Yol ayrımı
+EV_FORK_BODY,"The short path is rocky; the long one is safe and has coins.","Kısa yol kayalık; uzun yol güvenli ve altınlı."
+EV_FORK_A,Short and rocky,Kısa ve kayalık
+EV_FORK_B,Long and safe,Uzun ve güvenli
+EV_FORK_SHORT,Shortcut taken!,Kestirmeden gittin!
+EV_FORK_LONG,Coins along the way,Yol boyunca altın
+EV_REST_TITLE,Caravan stop,Kervan molası
+EV_REST_BODY,"A small well by the road. Fill the water skins or rest the camels?","Yol kenarında küçük bir kuyu. Tulumları mı doldurursun, develeri mi dinlendirirsin?"
+EV_REST_A,Fill water,Su doldur
+EV_REST_B,Rest (+1 camel),Dinlen (+1 deve)
+EV_REST_WATER,Water skins full,Tulumlar dolu
+EV_REST_CAMEL,A rested camel joins,Dinlenen bir deve katıldı

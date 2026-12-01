@@ -36,6 +36,7 @@ func _initialize() -> void:
 		"test_trade",
 		"test_contracts",
 		"test_production",
+		"test_journey_events",
 		"test_junction",
 		"test_bridge",
 		"test_dune_oasis",
@@ -896,6 +897,52 @@ func test_production() -> void:
 	m.reset()
 	check(not m.is_blocked(rock), "baştan başlayınca kırılan kaya geri gelmez")
 	check(not m.remove_blocked(Vector2i(-5, -5)), "kaya olmayan kare kırılmaz")
+
+
+func test_journey_events() -> void:
+	var jm := JourneyModel.new(42, 10, "medium")
+	jm.add_events(2)
+	check(jm.events.size() == 2 and jm.events[0]["kind"] != jm.events[1]["kind"], "iki farklı olay")
+	check(float(jm.events[0]["y"]) > float(jm.events[1]["y"]), "olaylar yol boyunca sıralı")
+	var jm2 := JourneyModel.new(42, 10, "medium")
+	jm2.add_events(2)
+	check(jm2.events[0]["kind"] == jm.events[0]["kind"], "aynı seed aynı olay")
+	# Kervanı düz yukarı sür: ilk olayda durur
+	var hit_event := false
+	for i in range(4000):
+		jm.set_target(jm.pos + Vector2(0, -300))
+		for e in jm.step(0.02):
+			if e["type"] == "event":
+				hit_event = true
+		if hit_event:
+			break
+	check(hit_event and not jm.pending.is_empty(), "olay çizgisinde durdu")
+	var y0 := jm.pos.y
+	jm.step(0.5)
+	check(jm.pos.y == y0, "olay beklerken zaman durur")
+	check(jm.resolve(0) != "" and jm.pending.is_empty() and jm.events_log.size() == 1, "olay çözüldü")
+	# Her olay türünün iki seçeneği de çalışır
+	for kind in JourneyModel.EVENT_KINDS:
+		for choice in [0, 1]:
+			var m := JourneyModel.new(7, 10, "medium")
+			m.bonuses = 5
+			m.water = m.water_max * 0.5
+			var before := {"camels": m.camels, "bonuses": m.bonuses, "water": m.water, "items": m.items.size(), "y": m.pos.y}
+			m.pending = {"kind": kind}
+			var out := m.resolve(choice)
+			check(out != "" and TranslationServer.translate(out) != out, "%s/%d sonucu çevrilmiş" % [kind, choice])
+			for key in ["_TITLE", "_BODY", "_A", "_B"]:
+				var k2: String = "EV_" + kind.to_upper() + key
+				check(TranslationServer.translate(k2) != k2, "%s çevirisi" % k2)
+			var changed: bool = m.camels != before["camels"] or m.bonuses != before["bonuses"] or m.water != before["water"] \
+					or m.items.size() != before["items"] or m.pos.y != before["y"]
+			if not (kind == "merchant" and choice == 1):   # "yoluna devam" bilerek etkisiz
+				check(changed, "%s/%d bir etki yaptı" % [kind, choice])
+	var m3 := JourneyModel.new(1, 10, "easy")
+	JourneyModel.events_off = true
+	m3.add_events(2)
+	check(m3.events.is_empty(), "olaylar kapatılabilir")
+	JourneyModel.events_off = false
 
 
 func test_junction() -> void:

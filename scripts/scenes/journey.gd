@@ -28,6 +28,8 @@ func _ready() -> void:
 	model = JourneyModel.new(seed, maxi(level.minimum_solution_moves, 3), diff,
 			TownModel.journey_tolerance(GameState.data), TownModel.extra_camels(GameState.data),
 			TownModel.water_bonus_percent(GameState.data))
+	if GameState.test_level == null and _level_number >= EVENTS_FROM:
+		model.add_events(1 if _level_number < 20 else 2)
 
 	var box := UiKit.build_screen(self, 12)
 	var top := HBoxContainer.new()
@@ -147,12 +149,36 @@ func _process(delta: float) -> void:
 				view.shake = 0.0 if UiKit.reduce_motion() else 1.0
 			"gate":
 				view.popup(tr("JOURNEY_DONE"), at, UiKit.ACCENT)
+			"event":
+				_show_event(str(e["kind"]))
 		if e["type"] == "hit":
 			view.flash = 1.0
 			AnalyticsService.track("journey_hit", {"level_number": _level_number, "hits": model.hits})
 	_refresh()
 	if model.finished:
 		_finish()
+
+
+const EVENTS_FROM := 7
+var _event_open := false
+
+
+## Yol olayı kartı: iki seçenek; seçim modele uygulanır, sonucu baloncukla gösterilir.
+func _show_event(kind: String) -> void:
+	if _event_open:
+		return
+	_event_open = true
+	AudioManager.play_sfx("hint")
+	var key := "EV_" + kind.to_upper()
+	var first := await UiKit.ask(self, tr(key + "_TITLE"), tr(key + "_BODY"), tr(key + "_A"), tr(key + "_B"))
+	if not is_inside_tree():
+		return
+	var out := model.resolve(0 if first else 1)
+	_event_open = false
+	if out != "":
+		view.popup(tr(out), model.pos, Color("#ffd27a"))
+	AnalyticsService.track("journey_event", {"level_number": _level_number, "kind": kind, "choice": 0 if first else 1})
+	_refresh()
 
 
 func _refresh() -> void:
@@ -164,6 +190,8 @@ func _refresh() -> void:
 
 
 func _on_skip() -> void:
+	if _event_open:
+		return
 	if not _ending:
 		model.skip()
 		_finish()

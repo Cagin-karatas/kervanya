@@ -130,6 +130,23 @@ func _draw() -> void:
 	for it in model.items:
 		if it["kind"] != "oasis" and not it["done"]:
 			_draw_item(it, s)
+	# Yol olayı işaretleri: tabela çizgisi ve "?" madalyonu
+	for ev in model.events:
+		if ev["done"]:
+			continue
+		var ey := to_screen(Vector2(0, float(ev["y"]))).y
+		if ey < -80.0 or ey > size.y + 80.0:
+			continue
+		for x in range(0, int(size.x), 46):
+			draw_line(Vector2(x, ey), Vector2(x + 24, ey), Color(0.55, 0.3, 0.15, 0.7), 6.0)
+		var mc := Vector2(size.x / 2.0, ey)
+		draw_circle(mc + Vector2(3, 4), 40.0 * s * 1.6, Color(0, 0, 0, 0.3))
+		draw_circle(mc, 40.0 * s * 1.6, Color("#3a2318"))
+		draw_circle(mc, 34.0 * s * 1.6, Color("#e0a93b"))
+		var font := get_theme_default_font()
+		var fs := int(64.0 * s * 1.6)
+		var qw := font.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(font, mc + Vector2(-qw / 2.0, fs * 0.35), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#3a2318"))
 	# Hedef işareti
 	if model.has_target():
 		var tp := to_screen(model._target)

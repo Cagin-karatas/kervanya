@@ -33,6 +33,7 @@ func _main() -> void:
 	await frames(3)
 	# Otomatik testte reklam ekranı beklenmez; "demo" dışındaki kiplerde reklam teklifi kapalı.
 	root.get_node("AdsService").instant = true
+	JourneyModel.events_off = mode != "events"
 	if mode != "demo":
 		root.get_node("RemoteConfig").override("ads_enabled", false)
 		consent()
@@ -61,6 +62,8 @@ func _main() -> void:
 			await run_trade()
 		"boost":
 			await run_boost()
+		"events":
+			await run_events()
 		"demo":
 			await run_demo()
 	print("\nSONUÇ [%s] %d geçti, %d başarısız" % [mode, passed, failed])
@@ -838,6 +841,37 @@ func run_boost() -> void:
 	check(town._trade_row.visible, "Han'da mühür takası")
 	await tap(town._trade_buttons["compass"].get_global_rect().get_center())
 	check(Production.count(d, "compass") == 1 and gs().seals() == 0, "3 mühür → pusula")
+
+
+## Yol olayları: bölüm 25 yolculuğunda iki işaret; kervanı sür, kartta seçim yap, sonucu doğrula.
+func run_events() -> void:
+	gs().last_result = {"level_index": 24, "won": true}
+	gs().current_level_index = 24
+	change_scene_to_file("res://scenes/journey.tscn")
+	check(await wait_scene("Journey"), "yolculuk açıldı")
+	var j: Node = current_scene
+	check(j.model.events.size() == 2, "bölüm 25'te iki yol olayı (%d)" % j.model.events.size())
+	j._countdown = 0.0
+	var seen := 0
+	var frames_left := 2400
+	while frames_left > 0 and not j.model.finished:
+		frames_left -= 1
+		if j._event_open:
+			await shot("e%d_olay_%s" % [seen + 1, j.model.pending.get("kind", "")])
+			var dlg := j.get_node_or_null("AskDialog")
+			check(dlg != null, "olay kartı açık")
+			var kind: String = j.model.pending.get("kind", "")
+			await tap_button(t("EV_" + kind.to_upper() + "_A"))
+			await frames(2)
+			check(j.model.pending.is_empty() and not j._event_open, "olay çözüldü (%s)" % kind)
+			seen += 1
+		else:
+			# Parmağı kervanın biraz önüne koy, düz yukarı sür
+			var vp: Vector2 = j.view.to_screen(j.model.pos + Vector2(0, -260))
+			j.model.set_target(j.model.pos + Vector2(0, -260))
+			await process_frame
+	check(seen == 2, "iki olay da karşılandı (%d)" % seen)
+	check(j.model.result()["events"].size() == 2, "olaylar sonuca yazıldı")
 
 
 func SceneRouter_goto(method: String) -> void:
