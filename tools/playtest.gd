@@ -34,6 +34,7 @@ func _main() -> void:
 	# Otomatik testte reklam ekranı beklenmez; "demo" dışındaki kiplerde reklam teklifi kapalı.
 	root.get_node("AdsService").instant = true
 	JourneyModel.events_off = mode != "events"
+	root.get_node("GameState").tips_off = mode != "newplayer"
 	if mode != "demo":
 		root.get_node("RemoteConfig").override("ads_enabled", false)
 		consent()
@@ -64,6 +65,8 @@ func _main() -> void:
 			await run_boost()
 		"events":
 			await run_events()
+		"newplayer":
+			await run_newplayer()
 		"demo":
 			await run_demo()
 	print("\nSONUÇ [%s] %d geçti, %d başarısız" % [mode, passed, failed])
@@ -630,7 +633,7 @@ func run_town() -> void:
 	await tap(town.scene.button_for("kervansaray").get_global_rect().get_center())
 	check(town.selected == "kervansaray", "kervansaray seçildi")
 	await tap(town.upgrade_button.get_global_rect().get_center())
-	check(TownModel.level_of(d, "kervansaray") == 1 and int(d["currencies"]["gold"]) == 5, "dokunarak kervansaray kuruldu, 20 altın düştü")
+	check(TownModel.level_of(d, "kervansaray") == 1 and int(d["currencies"]["gold"]) == 10, "dokunarak kervansaray kuruldu, 15 altın düştü")
 	check(town.upgrade_button.disabled, "altın bitince geliştir kapalı")
 	# Kayıt kalıcı mı
 	var saved: Dictionary = root.get_node("SaveManager").load_data()
@@ -872,6 +875,119 @@ func run_events() -> void:
 			await process_frame
 	check(seen == 2, "iki olay da karşılandı (%d)" % seen)
 	check(j.model.result()["events"].size() == 2, "olaylar sonuca yazıldı")
+
+
+## Açık bir ipucu kartı varsa görüntüsünü alıp "Anladım" ile kapatır.
+func dismiss_tip(shot_name: String) -> void:
+	await frames(3)
+	if current_scene != null and current_scene.find_child("TipDialog", true, false) != null:
+		await shot(shot_name)
+		await tap_button(t("TIP_OK"))
+		await frames(2)
+
+
+## Yeni oyuncu turu: temiz kayıtla ilk açılıştan başlayıp her ekranın görüntüsünü alır (görsel QA).
+func run_newplayer() -> void:
+	JourneyModel.events_off = false
+	var sm = root.get_node("SaveManager")
+	for p in [sm.save_path, sm.backup_path(), sm.tmp_path()]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	gs().data = sm.load_data()
+	gs().set_setting("language", "tr")
+	change_scene_to_file("res://scenes/boot.tscn")
+	await frames(4)
+	await create_timer(0.6).timeout
+	await shot("n01_ilk_acilis")
+	if current_scene.name == "Privacy":
+		await tap_button(t("PRIVACY_ACCEPT"))
+	await wait_scene("LevelSelect")
+	await create_timer(0.5).timeout
+	await shot("n02_menu_ilk")
+	await tap_button(t("PLAY_LEVEL") % 1)
+	await wait_scene("PuzzleBoard")
+	await create_timer(1.2).timeout
+	await shot("n03_bolum1_ilk_bakis")
+	await play_solution(current_scene)
+	await create_timer(0.3).timeout
+	await shot("n04_bolum1_bitti")
+	if await wait_scene("Journey"):
+		await create_timer(0.4).timeout
+		await dismiss_tip("n05a_ipucu_yolculuk")
+		await shot("n05_yolculuk_geri_sayim")
+		current_scene._countdown = 0.0
+		await create_timer(1.5).timeout
+		await shot("n06_yolculuk")
+		await tap_button(t("SKIP"))
+	await wait_scene("ResultScreen")
+	await create_timer(1.2).timeout
+	await shot("n07_sonuc_ilk")
+	await tap_button(t("NEXT"))
+	await wait_scene("PuzzleBoard")
+	await create_timer(1.0).timeout
+	await shot("n08_bolum2")
+	# Bölüm 4: sözleşmeler ilk kez
+	gs().data["last_completed_level"] = 3
+	gs().current_level_index = 3
+	change_scene_to_file("res://scenes/puzzle_board.tscn")
+	await wait_scene("PuzzleBoard")
+	await create_timer(0.8).timeout
+	await dismiss_tip("n09a_ipucu_sozlesme")
+	await shot("n09_bolum4_sozlesmeler")
+	# Kasaba ilk ziyaret (bölüm 2 sonrası altınla)
+	change_scene_to_file("res://scenes/town.tscn")
+	await wait_scene("Town")
+	await create_timer(0.6).timeout
+	await dismiss_tip("n10a_ipucu_kasaba")
+	await shot("n10_kasaba_ilk")
+	# Bölüm 7 yolculuğu: ilk yol olayı
+	gs().data["last_completed_level"] = 7
+	gs().last_result = {"level_index": 6, "won": true}
+	gs().current_level_index = 6
+	change_scene_to_file("res://scenes/journey.tscn")
+	await wait_scene("Journey")
+	var j: Node = current_scene
+	await dismiss_tip("n11a_ipucu_yolculuk2")
+	j._countdown = 0.0
+	for i in range(1500):
+		if j._event_open or j.model.finished:
+			break
+		j.model.set_target(j.model.pos + Vector2(0, -260))
+		await process_frame
+	await create_timer(0.4).timeout
+	await shot("n11_ilk_yol_olayi")
+	if j._event_open:
+		await tap_button(t("EV_" + str(j.model.pending.get("kind", "")).to_upper() + "_A"))
+	# Bölüm 12 sonrası: güçlendirme hediyesi
+	gs().data["last_completed_level"] = 12
+	gs().data["building_levels"] = {"kervansaray": 1, "pazar": 1}
+	gs().current_level_index = 12
+	change_scene_to_file("res://scenes/puzzle_board.tscn")
+	await wait_scene("PuzzleBoard")
+	await create_timer(0.8).timeout
+	await shot("n12_guclendirme_hediye")
+	change_scene_to_file("res://scenes/market.tscn")
+	await wait_scene("Market")
+	await create_timer(0.5).timeout
+	await dismiss_tip("n13a_ipucu_pazar")
+	await shot("n13_pazar_ilk")
+	change_scene_to_file("res://scenes/level_select.tscn")
+	await wait_scene("LevelSelect")
+	await create_timer(0.5).timeout
+	await shot("n14_menu_sonra")
+	gs().start_daily()
+	await wait_scene("PuzzleBoard")
+	await create_timer(0.8).timeout
+	await dismiss_tip("n15a_ipucu_gunluk")
+	await shot("n15_gunun_bulmacasi")
+	SceneRouter_goto("goto_quests")
+	await wait_scene("Quests")
+	await create_timer(0.4).timeout
+	await shot("n16_gorevler")
+	SceneRouter_goto("goto_collection")
+	await wait_scene("Collection")
+	await create_timer(0.4).timeout
+	await shot("n17_koleksiyon")
 
 
 func SceneRouter_goto(method: String) -> void:

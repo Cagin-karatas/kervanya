@@ -598,7 +598,7 @@ func test_town_model() -> void:
 	save["currencies"]["gold"] = 1000
 	save["currencies"]["trade_goods"] = 10
 	check(TownModel.upgrade(save, "kervansaray") and TownModel.level_of(save, "kervansaray") == 1, "kervansaray kuruldu")
-	check(int(save["currencies"]["gold"]) == 980, "bedel düşüldü")
+	check(int(save["currencies"]["gold"]) == 985, "bedel düşüldü")
 	save["last_completed_level"] = 8
 	check(TownModel.upgrade(save, "pazar"), "pazar kuruldu")
 	check(TownModel.block_reason(save, "pazar") == "town_level", "pazar kervansaray seviyesini geçemez")

@@ -73,6 +73,8 @@ func _ready() -> void:
 	scroll.add_child(list)
 	for g in TradeModel.goods():
 		list.add_child(_make_row(str(g["id"])))
+	if GameState.tip_once("market"):
+		_show_tip.call_deferred()
 	# Henüz açılmamış mallar tek satırda
 	_locked_label = UiKit.label("", 28, Color("#e9d8b8"))
 	list.add_child(_locked_label)
@@ -81,6 +83,10 @@ func _ready() -> void:
 	_toast.add_theme_constant_override("outline_size", 8)
 	box.add_child(_toast)
 	_refresh()
+
+
+func _show_tip() -> void:
+	await UiKit.tip(self, tr("TIP_MARKET_TITLE"), tr("TIP_MARKET_BODY"), "collection/silk.png")
 
 
 func _make_row(id: String) -> Control:

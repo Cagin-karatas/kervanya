@@ -341,6 +341,43 @@ static func ask(parent: Node, title: String, body: String, yes_text: String, no_
 	return state["yes"]
 
 
+## Tek düğmeli bilgi kartı (ilk kez ipuçları). icon_rel verilirse üstte simge. await ile beklenir.
+static func tip(parent: Node, title: String, body: String, icon_rel: String = "") -> void:
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.name = "TipDialog"
+	parent.add_child(root)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.65)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dim)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", card_style("paper", 44))
+	panel.custom_minimum_size = Vector2(880, 0)
+	root.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 24)
+	panel.add_child(box)
+	if not icon_rel.is_empty():
+		var ic := icon(icon_rel, 150)
+		if ic != null:
+			ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			box.add_child(ic)
+	box.add_child(label(title, 56, Color("#b04a28")))
+	box.add_child(label(body, 36, INK))
+	var state := {"done": false}
+	box.add_child(button(tr_static("TIP_OK"), func() -> void: state["done"] = true, 120))
+	await parent.get_tree().process_frame
+	panel.position = (root.size - panel.size) / 2.0
+	while not state["done"]:
+		await parent.get_tree().process_frame
+	root.queue_free()
+
+
+static func tr_static(key: String) -> String:
+	return TranslationServer.translate(key)
+
+
 ## Görsel paketten kare bir ikon (TextureRect). Doku yoksa null.
 static func icon(rel: String, px: float) -> TextureRect:
 	var t := Art.tex(rel)

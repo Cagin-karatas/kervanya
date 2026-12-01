@@ -156,6 +156,7 @@ func _ready() -> void:
 		info_label.text = tr("BOOSTERS_GIFT")
 	_refresh()
 	model.acted.connect(_on_model_acted)
+	_first_time_tips.call_deferred()
 	_started_ms = Time.get_ticks_msec()
 	if _is_test:
 		return
@@ -207,8 +208,10 @@ func _set_info_default() -> void:
 		info_label.text = tr("HINT_SHOWN")
 	elif not level.tutorial_key.is_empty():
 		info_label.text = tr(level.tutorial_key)
+	elif _is_daily:
+		info_label.text = tr("DAILY_GOAL")
 	else:
-		info_label.text = ""
+		info_label.text = tr("LEVEL_GOAL_POI") if not level.points_of_interest.is_empty() else tr("LEVEL_GOAL")
 
 
 ## Sözleşme şeridi: mühür simgesi (daha önce alındıysa parlak), hedef metni, canlı ilerleme.
@@ -260,6 +263,17 @@ func _process(delta: float) -> void:
 	if _chip_tick >= 0.5 and not _ending:
 		_chip_tick = 0.0
 		_update_contracts()
+
+
+## İlk kez görülen özellikler için kısa açıklama kartları.
+func _first_time_tips() -> void:
+	if _is_test:
+		return
+	if _is_daily and GameState.tip_once("daily"):
+		await UiKit.tip(self, tr("TIP_DAILY_TITLE"), tr("TIP_DAILY_BODY"), "ui/ic_daily.png")
+	elif not _contracts.is_empty() and GameState.tip_once("contracts"):
+		await UiKit.tip(self, tr("TIP_CONTRACTS_TITLE"), tr("TIP_CONTRACTS_BODY"), "ui/seal.png")
+	_started_ms = Time.get_ticks_msec()   # süre sözleşmesi kart kapandıktan sonra başlar
 
 
 func _in_race() -> bool:

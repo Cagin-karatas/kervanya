@@ -46,8 +46,11 @@ func _ready() -> void:
 	pills.add_theme_constant_override("separation", 8)
 	pills.alignment = BoxContainer.ALIGNMENT_CENTER
 	pills.add_child(UiKit.pill("ui/gold.png", str(int(cur.get("gold", 0))), 36))
-	pills.add_child(UiKit.pill("ui/goods.png", str(int(cur.get("trade_goods", 0))), 36))
-	pills.add_child(UiKit.pill("ui/seal.png", str(GameState.seals()), 36))
+	var lc := int(GameState.data.get("last_completed_level", 0))
+	if int(cur.get("trade_goods", 0)) > 0 or TownModel.level_of(GameState.data, "pazar") > 0:
+		pills.add_child(UiKit.pill("ui/goods.png", str(int(cur.get("trade_goods", 0))), 36))
+	if GameState.seals() > 0 or lc >= Contracts.FIRST_LEVEL:
+		pills.add_child(UiKit.pill("ui/seal.png", str(GameState.seals()), 36))
 	head.add_child(pills)
 	# Ayarlar: başlıkta dişli düğme
 	var gear := Button.new()
@@ -90,13 +93,17 @@ func _ready() -> void:
 	var atext := tr("ACHIEVEMENTS_TITLE")
 	if Achievements.claimable(GameState.achievements_state()) > 0:
 		atext += "  !"
-	grid.add_child(UiKit.tile(atext, "ui/ic_trophy.png", SceneRouter.goto_achievements))
+	# Yeni oyuncuyu boğmamak için kısayollar ilerledikçe açılır; ilk görünüşte "YENİ" rozeti.
+	if lc >= 1:
+		grid.add_child(_feature(UiKit.tile(atext, "ui/ic_trophy.png", SceneRouter.goto_achievements), "achievements"))
 	var found := 0
 	for k in GameState.inventory():
 		if int(GameState.inventory()[k]) > 0:
 			found += 1
-	grid.add_child(UiKit.tile(tr("COLLECTION_TITLE") + "  %d/12" % found, "ui/ic_chest.png", SceneRouter.goto_collection))
-	grid.add_child(UiKit.tile(tr("RACE_TITLE"), "ui/ic_race.png", SceneRouter.goto_race))
+	if lc >= 3 or found > 0:
+		grid.add_child(_feature(UiKit.tile(tr("COLLECTION_TITLE") + "  %d/12" % found, "ui/ic_chest.png", SceneRouter.goto_collection), "collection"))
+	if lc >= 5:
+		grid.add_child(_feature(UiKit.tile(tr("RACE_TITLE"), "ui/ic_race.png", SceneRouter.goto_race), "race"))
 	for c in grid.get_children():
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	AudioManager.play_music("town")
@@ -119,6 +126,29 @@ func _ready() -> void:
 	play.add_theme_constant_override("icon_max_width", 56)
 	play.add_theme_font_size_override("font_size", int(54 * UiKit.text_scale()))
 	box.add_child(play)
+
+
+## Kısayol ilk kez görünüyorsa sağ üst köşesine "YENİ" rozeti koyar (bir kez).
+func _feature(b: Button, key: String) -> Button:
+	if typeof(GameState.data.get("features_seen")) != TYPE_DICTIONARY:
+		GameState.data["features_seen"] = {}
+	if not GameState.data["features_seen"].has(key):
+		GameState.data["features_seen"][key] = true
+		SaveManager.save_data(GameState.data)
+		var badge := UiKit.label(tr("NEW_BADGE"), 24, Color.WHITE)
+		badge.autowrap_mode = TextServer.AUTOWRAP_OFF
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color("#c8453a")
+		sb.set_corner_radius_all(14)
+		sb.content_margin_left = 10
+		sb.content_margin_right = 10
+		badge.add_theme_stylebox_override("normal", sb)
+		badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		badge.position = Vector2(-10, -6)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(badge)
+		b.resized.connect(func() -> void: badge.position = Vector2(b.size.x - badge.size.x - 8, -8))
+	return b
 
 
 ## Günün bulmacası düğmesi: seri ve bugün çözülüp çözülmediği.

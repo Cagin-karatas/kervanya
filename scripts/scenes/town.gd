@@ -62,6 +62,8 @@ func _ready() -> void:
 			first = id
 			break
 	select(first)
+	if GameState.tip_once("town"):
+		await UiKit.tip(self, tr("TIP_TOWN_TITLE"), tr("TIP_TOWN_BODY"), "ui/ic_town.png")
 
 
 func _make_card() -> Control:

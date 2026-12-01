@@ -114,6 +114,8 @@ static func met(c: Dictionary, st: Dictionary) -> bool:
 ## Oyun sırasında gösterilecek kısa ilerleme: "2/3", "45 sn" gibi ("" ise yok).
 static func progress_text(c: Dictionary, st: Dictionary) -> String:
 	var p := int(c.get("param", 0))
+	if p == 0 and str(c["id"]) in ["corners", "rotate"]:
+		return ""   # "hiç döndürme" gibi hedeflerde ✓/✗ gösterilir
 	match str(c["id"]):
 		"corners":
 			return "%d/%d" % [int(st.get("corners", 0)), p]

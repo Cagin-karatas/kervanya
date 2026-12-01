@@ -341,6 +341,25 @@ func record_journey(r: Dictionary) -> void:
 	last_result["achievements"] = all + fresh
 
 
+# ---------------------------------------------------------------- ilk kez ipuçları
+
+## Testlerde ipucu pencereleri açılmaz.
+var tips_off := false
+
+
+## Bu ipucu daha önce gösterilmediyse true döner ve gösterildi olarak işaretler.
+func tip_once(key: String) -> bool:
+	if tips_off:
+		return false
+	if typeof(data.get("tips_seen")) != TYPE_DICTIONARY:
+		data["tips_seen"] = {}
+	if data["tips_seen"].has(key):
+		return false
+	data["tips_seen"][key] = true
+	SaveManager.save_data(data)
+	return true
+
+
 # ---------------------------------------------------------------- üretim ve güçlendirmeler
 
 func now_unix() -> int:

@@ -112,13 +112,24 @@ func _ready() -> void:
 		_countdown = 0.0
 		_count_label.visible = false
 	_started_ms = Time.get_ticks_msec()
+	if GameState.tip_once("journey"):
+		_tip_open = true
+		_journey_tip.call_deferred()
 	AudioManager.play_music("journey")
 	AnalyticsService.track("journey_start", {"level_number": _level_number, "difficulty": diff})
 	_refresh()
 
 
+var _tip_open := false
+
+
+func _journey_tip() -> void:
+	await UiKit.tip(self, tr("TIP_JOURNEY_TITLE"), tr("TIP_JOURNEY_BODY"), "caravan/camel_top.png")
+	_tip_open = false
+
+
 func _process(delta: float) -> void:
-	if _ending:
+	if _ending or _tip_open:
 		return
 	# Başta 3-2-1 geri sayım: kervan bekler, oyuncu parmağını yerleştirebilir.
 	if _countdown > 0.0:
